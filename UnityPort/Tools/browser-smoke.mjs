@@ -121,6 +121,14 @@ try {
     await delay(2500);
     await capture('unity-web');
     await evaluate("document.querySelector('#unity-canvas').focus()");
+    if (process.argv.includes('--effects')) {
+      for (const [key, code] of [['e',69],['q',81]]) {
+        await rpc('Input.dispatchKeyEvent',{type:'keyDown',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+        await delay(65);
+        await rpc('Input.dispatchKeyEvent',{type:'keyUp',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+      }
+      await capture('unity-web-effects');
+    }
     await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'c',code:'KeyC',windowsVirtualKeyCode:67});
     await delay(100);
     await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'c',code:'KeyC',windowsVirtualKeyCode:67});

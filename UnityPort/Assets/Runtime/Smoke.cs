@@ -47,6 +47,13 @@ namespace OutpostZero
                 Check(!Restore("{}") && game.seed == 12345, "Invalid save leaves state intact");
 
                 Check(art["player0"].height == 700 && art["player1"].width == 1040 && art["buildings"].width >= 3100, "Unscaled sprite atlas dimensions");
+                Check(new[] { "crossbow_h", "turret_h", "turret2_h", "rubble1", "rubble2" }
+                    .All(id => structures.TryGetValue(id, out var part) && part.rect.Length == 4), "Original structure sprite parts");
+                Check(art["portraits"].width == 960 && catalog.icons.Any(icon => icon.id == "w0_0"), "Portrait and equipment assets");
+                Skill(0);
+                Check(visuals.Exists(effect => effect.kind == VisualKind.Ring), "Katana skill creates its attack ring");
+                UpdateVisuals(1);
+                Check(visuals.Count == 0, "Attack visuals expire");
                 Debug.Log("OutpostZero smoke passed: original baseline, harvesting, crafting, healing, save round trip and sprite dimensions.");
                 Application.Quit(0);
             }

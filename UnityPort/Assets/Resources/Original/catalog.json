@@ -1929,6 +1929,248 @@
     192,
     209
   ],
+  "structureArt": [
+    {
+      "id": "wall_wood",
+      "rect": [
+        0,
+        0,
+        167,
+        170
+      ],
+      "pivot": [
+        139.5,
+        141.5
+      ],
+      "originalWidth": 279,
+      "originalHeight": 283
+    },
+    {
+      "id": "wall_stone",
+      "rect": [
+        171,
+        0,
+        167,
+        169
+      ],
+      "pivot": [
+        139.5,
+        140.5
+      ],
+      "originalWidth": 279,
+      "originalHeight": 281
+    },
+    {
+      "id": "wall_iron",
+      "rect": [
+        342,
+        0,
+        168,
+        169
+      ],
+      "pivot": [
+        140,
+        140.5
+      ],
+      "originalWidth": 280,
+      "originalHeight": 281
+    },
+    {
+      "id": "core",
+      "rect": [
+        514,
+        0,
+        192,
+        209
+      ],
+      "pivot": [
+        160,
+        174
+      ],
+      "originalWidth": 320,
+      "originalHeight": 348
+    },
+    {
+      "id": "furnace",
+      "rect": [
+        710,
+        0,
+        194,
+        230
+      ],
+      "pivot": [
+        161.5,
+        192
+      ],
+      "originalWidth": 323,
+      "originalHeight": 384
+    },
+    {
+      "id": "refinery",
+      "rect": [
+        908,
+        0,
+        195,
+        218
+      ],
+      "pivot": [
+        162.5,
+        182
+      ],
+      "originalWidth": 325,
+      "originalHeight": 364
+    },
+    {
+      "id": "lumber",
+      "rect": [
+        1107,
+        0,
+        215,
+        236
+      ],
+      "pivot": [
+        179,
+        196.5
+      ],
+      "originalWidth": 358,
+      "originalHeight": 393
+    },
+    {
+      "id": "quarry",
+      "rect": [
+        1326,
+        0,
+        198,
+        229
+      ],
+      "pivot": [
+        165,
+        190.5
+      ],
+      "originalWidth": 330,
+      "originalHeight": 381
+    },
+    {
+      "id": "crossbow",
+      "rect": [
+        1528,
+        0,
+        200,
+        197
+      ],
+      "pivot": [
+        167,
+        164.5
+      ],
+      "originalWidth": 334,
+      "originalHeight": 329
+    },
+    {
+      "id": "crossbow_h",
+      "rect": [
+        1732,
+        0,
+        184,
+        215
+      ],
+      "pivot": [
+        110,
+        178
+      ],
+      "originalWidth": 307,
+      "originalHeight": 359
+    },
+    {
+      "id": "turret",
+      "rect": [
+        1920,
+        0,
+        185,
+        187
+      ],
+      "pivot": [
+        154,
+        155.5
+      ],
+      "originalWidth": 308,
+      "originalHeight": 311
+    },
+    {
+      "id": "turret_h",
+      "rect": [
+        2109,
+        0,
+        198,
+        114
+      ],
+      "pivot": [
+        76,
+        94
+      ],
+      "originalWidth": 330,
+      "originalHeight": 190
+    },
+    {
+      "id": "turret2",
+      "rect": [
+        2311,
+        0,
+        185,
+        191
+      ],
+      "pivot": [
+        154.5,
+        159
+      ],
+      "originalWidth": 309,
+      "originalHeight": 318
+    },
+    {
+      "id": "turret2_h",
+      "rect": [
+        2500,
+        0,
+        196,
+        135
+      ],
+      "pivot": [
+        90,
+        97
+      ],
+      "originalWidth": 326,
+      "originalHeight": 225
+    },
+    {
+      "id": "rubble1",
+      "rect": [
+        2700,
+        0,
+        196,
+        187
+      ],
+      "pivot": [
+        163,
+        156
+      ],
+      "originalWidth": 326,
+      "originalHeight": 312
+    },
+    {
+      "id": "rubble2",
+      "rect": [
+        2900,
+        0,
+        199,
+        191
+      ],
+      "pivot": [
+        165.5,
+        159
+      ],
+      "originalWidth": 331,
+      "originalHeight": 318
+    }
+  ],
   "icons": [
     {
       "id": "wood",

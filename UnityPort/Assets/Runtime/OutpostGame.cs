@@ -125,6 +125,8 @@ namespace OutpostZero
             chunks.Clear();
             drops.Clear();
             shots.Clear();
+            visuals.Clear();
+            hurtFlash = 0;
             placement = null;
             dashTime = buffTime = switchTime = attackTime = 0;
             choices = null;
@@ -231,6 +233,7 @@ namespace OutpostZero
             switchTime -= dt;
             buffTime -= dt;
             invulnerable -= dt;
+            UpdateVisuals(dt);
             TickAbilities(dt);
             Move(dt);
             UpdateChunks();
@@ -436,6 +439,7 @@ namespace OutpostZero
             }
             else if (game.active == 3)
             {
+                Effect(VisualKind.Thrust, Position, .15f, new Color(.87f, .93f, 1, .36f), reach, aim, 70 * RangeFactor);
                 foreach (var t in Targets.Where(t => Vector2.Dot(t.pos - Position, aim) >= 0 &&
                     Vector2.Dot(t.pos - Position, aim) <= reach + t.radius &&
                     Mathf.Abs(Vector2.Dot(t.pos - Position, Vector2.Perpendicular(aim))) <= 35 * RangeFactor + t.radius).ToArray())
@@ -457,6 +461,7 @@ namespace OutpostZero
 
         void Burst(Vector2 point, float radius, float multiplier)
         {
+            Effect(VisualKind.Ring, point, .38f, Flame, radius);
             foreach (var target in Targets.Where(t => Vector2.Distance(t.pos, point) < radius + t.radius).ToArray())
                 Hit(target, Damage * multiplier);
         }
@@ -464,7 +469,12 @@ namespace OutpostZero
         void Hit(Target target, float damage, bool turret = false)
         {
             if (target.hp <= 0) return;
-            target.hp -= target.enemy == null ? damage : damage * (1 - target.enemy.armor) * (!turret && Random.value < Crit ? 2 : 1);
+            bool critical = target.enemy != null && !turret && Random.value < Crit;
+            float dealt = target.enemy == null ? damage : damage * (1 - target.enemy.armor) * (critical ? 2 : 1);
+            target.hp -= dealt;
+            if (target.enemy != null)
+                Effect(VisualKind.Text, target.pos + Vector2.down * (target.radius + 38), .9f,
+                    critical ? new Color(1, .82f, .29f) : Color.white, caption: Mathf.RoundToInt(dealt) + (critical ? "!" : ""));
             if (target.hp > 0) return;
             float reward = ScaleAt(target.pos, 1.5f, .3f);
             if (target.node != null)
@@ -535,6 +545,8 @@ namespace OutpostZero
                 Active.hp = Mathf.Min(MaxHp(game.active), Active.hp + MaxHp(game.active) * .01f);
             }
             invulnerable = .35f;
+            hurtFlash = .16f;
+            Effect(VisualKind.Claw, Position, .24f, Blood, heading: facing);
         }
 
         void RecoverFromDeath()

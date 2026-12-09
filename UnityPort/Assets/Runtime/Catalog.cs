@@ -17,7 +17,7 @@ namespace OutpostZero
         public MaterialTier[] materials;
         public Upgrade[] upgrades;
         public Cost[] bagCosts;
-        public Art[] icons;
+        public Art[] icons, structureArt;
         public int[] coreArt;
         public string NameOf(string id) => items.FirstOrDefault(item => item.id == id)?.n ?? id;
     }
@@ -25,7 +25,7 @@ namespace OutpostZero
     [Serializable] internal class Named { public string id, n; }
     [Serializable] internal sealed class Amount { public string id; public float count; }
     [Serializable] internal sealed class Loot { public string id; public int min, max; }
-    [Serializable] internal sealed class Art { public string id; public int[] rect; }
+    [Serializable] internal sealed class Art { public string id; public int[] rect; public float[] pivot; public float originalWidth, originalHeight; }
     [Serializable] internal sealed class Node : Named { public float r, hp; public int home; public Loot[] loot; public Art[] art; }
     [Serializable] internal sealed class Enemy : Named { public float hp, spd, dmg, r, armor; public Shot shot; public int[] art; }
     [Serializable] internal sealed class Shot { public float range, every, r, speed; }

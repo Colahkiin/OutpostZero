@@ -56,7 +56,9 @@ namespace OutpostZero
                 if (b.attack > 0) continue;
                 var target = Aim(definition.range, b.position, false);
                 if (target == null) continue;
-                Fire(b.position, (target.pos - b.position).normalized, definition.range + 30, 1000,
+                Vector2 direction = (target.pos - b.position).normalized;
+                b.heading = Vector2.SignedAngle(Vector2.right, direction);
+                Fire(b.position + direction * (definition.width * .47f), direction, definition.range + 30, 1000,
                     definition.dmg * (1 + .25f * (b.level - 1)), turret: true);
                 b.attack = definition.rate / (1 + .15f * (b.level - 1));
             }

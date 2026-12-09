@@ -65,6 +65,7 @@ namespace OutpostZero
         void Pulse(float radius, float damage, float push = 0)
         {
             Vector2 center = Position;
+            Effect(VisualKind.Ring, center, .28f, game.active == 0 ? Blood : Steel, radius);
             foreach (var target in Targets.Where(t => Vector2.Distance(t.pos, center) - t.radius <= radius).ToArray())
             {
                 Hit(target, Damage * damage);
@@ -74,6 +75,7 @@ namespace OutpostZero
 
         void Arc(Vector2 center, Vector2 heading, float radius, float minDot, float damage)
         {
+            Effect(VisualKind.Arc, center, .15f, Steel, radius, heading, Mathf.Acos(minDot) * Mathf.Rad2Deg);
             foreach (var target in Targets.Where(t => Vector2.Distance(t.pos, center) - t.radius <= radius &&
                 Vector2.Dot((t.pos - center).normalized, heading) >= minDot).ToArray())
             {
@@ -133,6 +135,7 @@ namespace OutpostZero
                         float near = (i * 100 - 50) * range, far = (i * 100 + 50) * range;
                         Schedule(.01f + (i - 1) * .1f, () =>
                         {
+                            Effect(VisualKind.Arc, origin, .3f, new Color(.96f, .8f, .54f), far, heading, 30);
                             foreach (var t in Targets.Where(t => Vector2.Dot((t.pos - origin).normalized, heading) > .80f &&
                                 Vector2.Distance(t.pos, origin) + t.radius >= near && Vector2.Distance(t.pos, origin) - t.radius <= far).ToArray())
                             { Hit(t, damage); Push(t, (t.pos - origin).normalized, 100); }
@@ -152,8 +155,10 @@ namespace OutpostZero
                     for (int i = 0; i < 4; i++)
                     {
                         Vector2 point = Position + Rotate(Vector2.right, i * 90) * AttackRange;
+                        Effect(VisualKind.Fuse, Position, 1.85f, Flame, radius, point);
                         Schedule(1.85f, () =>
                         {
+                            Effect(VisualKind.Ring, point, .45f, Flame, radius);
                             foreach (var target in Targets.Where(t => Vector2.Distance(t.pos, point) < radius + t.radius).ToArray())
                                 Hit(target, damage);
                         });
@@ -183,6 +188,7 @@ namespace OutpostZero
         {
             game.position += dashDirection * (1500 * Mathf.Min(dt, dashTime));
             dashTime -= dt;
+            Effect(VisualKind.Dash, Position, .19f, new Color(.8f, .87f, 1, .43f), 98, dashDirection);
             if (game.active == 1) return;
             foreach (var t in zombies.Where(z => z.hp > 0 &&
                 Vector2.Distance(z.pos, Position) - z.radius < 64 * RangeFactor).ToArray())
@@ -202,7 +208,7 @@ namespace OutpostZero
         void Ultimate(int hero)
         {
             cutinHero = hero;
-            cutinTime = .85f;
+            cutinTime = 1.1f;
             if (hero == 2)
             {
                 aerial = 3;

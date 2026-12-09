@@ -9,6 +9,7 @@ namespace OutpostZero
     {
         readonly Dictionary<string, Texture2D> art = new();
         GUIStyle text, title, button, field, box;
+        readonly Dictionary<string, Art> structures = new();
         Color cream = new(.91f, .93f, .88f), dark = new(.07f, .10f, .09f, .96f);
         bool confirmReset, showCode;
         Vector2? joystick;
@@ -27,6 +28,7 @@ namespace OutpostZero
         void LoadArt()
         {
             foreach (var texture in Resources.LoadAll<Texture2D>("Original")) art.Add(texture.name, texture);
+            foreach (var part in catalog.structureArt) structures.Add(part.id, part);
         }
 
         void Styles()
@@ -75,6 +77,9 @@ namespace OutpostZero
             GUI.DrawTextureWithTexCoords(new Rect(0, 0, Screen.width, Screen.height), ground,
                 new Rect(-start.x / size, (start.y - Screen.height) / size, Screen.width / size, Screen.height / size), false);
 
+            DrawHubRadius(Vector2.zero);
+            foreach (var waypoint in game.waypoints) DrawHubRadius(waypoint);
+            if (game.portalUses > 0) { PortalArt(game.portal); PortalArt(new Vector2(0, 160)); }
             var drawables = new List<(float depth, Action paint)>();
             foreach (var target in Targets)
             {
@@ -105,11 +110,21 @@ namespace OutpostZero
                 drawables.Add((building.position.y, () =>
                 {
                     var definition = BuildingOf(building);
-                    var color = GUI.color;
-                    if (building.hp <= 0) GUI.color = new Color(.45f, .40f, .38f, .55f);
-                    WorldSprite("buildings", building.position, definition.art, definition.width,
-                        definition.width * definition.art[3] / definition.art[2], definition.width * .45f);
-                    GUI.color = color;
+                    float angle = definition.wall && Mathf.Abs(building.position.magnitude - 520) < .01f
+                        ? Vector2.SignedAngle(Vector2.right, building.position) : 0;
+                    float scale = definition.width / structures[building.id].originalWidth;
+                    if (building.hp <= 0)
+                    {
+                        string debris = building.id is "wall_iron" or "refinery" or "turret" or "turret2" ? "rubble2" : "rubble1";
+                        DrawStructurePart(debris, building.position, definition.width / structures[debris].originalWidth, angle);
+                    }
+                    else
+                    {
+                        DrawStructurePart(building.id, building.position, scale, angle);
+                        if (definition.range > 0) DrawStructurePart(building.id + "_h", building.position, scale, building.heading);
+                        if (building.hp < BuildingHp(building))
+                            WorldBar(building.position, -definition.width * .58f, building.hp / BuildingHp(building), new Color(.92f, .68f, .26f));
+                    }
                 }));
             }
             drawables.Add((0, () => DrawHub(Vector2.zero)));
@@ -131,31 +146,75 @@ namespace OutpostZero
             {
                 var point = ScreenAt(shot.pos);
                 float r = Mathf.Max(3, shot.radius * Zoom);
-                Fill(new Rect(point.x - r, point.y - r, r * 2, r * 2), shot.hostile ? new Color(.9f,.45f,.2f) : new Color(1,.86f,.46f));
+                var color = shot.hostile ? Flame : shot.radius > 12 ? Steel : new Color(1, .86f, .46f);
+                Line(point - shot.direction * r * 3.5f, point + shot.direction * r, r * 1.3f, color);
             }
+            DrawVisuals();
             if (cutinTime > 0 && art.TryGetValue("cutin" + cutinHero, out var cutin))
             {
                 var previous = GUI.color;
-                GUI.color = new Color(1, 1, 1, Mathf.Clamp01(cutinTime * 4));
-                float height = Screen.height * .78f;
+                GUI.color = new Color(1, 1, 1, .7f * Mathf.Clamp01(cutinTime / .8f));
+                float height = 800 * Zoom;
                 float width = height * cutin.width / cutin.height;
-                GUI.DrawTexture(new Rect(Screen.width * .66f, Screen.height - height, width, height), cutin);
+                GUI.DrawTexture(new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height), cutin);
                 GUI.color = previous;
             }
             if (placement != null || selectedBuild != null)
             {
                 Vector2 target = Snap(MouseWorld()), point = ScreenAt(target);
                 float sizePreview = 64 * Zoom;
-                Fill(new Rect(point.x - sizePreview / 2, point.y - sizePreview / 2, sizePreview, sizePreview),
-                    CanPlace(target) ? new Color(.4f,1,.52f,.48f) : new Color(1,.33f,.28f,.52f));
+                bool allowed = CanPlace(target);
+                if (placement != null)
+                {
+                    var previous = GUI.color;
+                    var part = structures[placement.build];
+                    var def = catalog.buildings.First(b => b.id == placement.build);
+                    GUI.color = allowed ? new Color(.65f, 1, .7f, .65f) : new Color(1, .43f, .4f, .56f);
+                    DrawStructurePart(def.id, target, def.width / part.originalWidth, 0);
+                    if (def.range > 0) DrawStructurePart(def.id + "_h", target, def.width / part.originalWidth, 0);
+                    GUI.color = previous;
+                }
+                else Fill(new Rect(point.x - sizePreview / 2, point.y - sizePreview / 2, sizePreview, sizePreview),
+                    allowed ? new Color(.4f,1,.52f,.48f) : new Color(1,.33f,.28f,.52f));
             }
+        }
+
+        void DrawStructurePart(string id, Vector2 position, float scale, float rotation)
+        {
+            if (!structures.TryGetValue(id, out var part)) return;
+            var point = ScreenAt(position);
+            float size = scale * Zoom;
+            var matrix = GUI.matrix;
+            if (rotation != 0) GUIUtility.RotateAroundPivot(rotation, point);
+            Sprite("buildings", new Rect(point.x - part.pivot[0] * size, point.y - part.pivot[1] * size,
+                part.originalWidth * size, part.originalHeight * size), part.rect);
+            GUI.matrix = matrix;
+        }
+
+        void DrawHubRadius(Vector2 position)
+        {
+            if ((position - CameraPosition).magnitude > ScreenCenter.magnitude / Zoom + HubRadius) return;
+            Curve(position, HubRadius, 0, 360, 4, new Color(.5f, .75f, 1, .38f));
         }
 
         void DrawHub(Vector2 position)
         {
-            int[] crop = catalog.coreArt;
-            float width = position == Vector2.zero ? 150 : 105;
-            WorldSprite("buildings", position, crop, width, width * crop[3] / crop[2], width * .32f);
+            if (position == Vector2.zero)
+            {
+                int[] crop = catalog.coreArt;
+                WorldSprite("buildings", position, crop, 150, 150 * crop[3] / crop[2], 62);
+                return;
+            }
+            var color = new Color(.48f, .81f, 1);
+            var a = ScreenAt(position + new Vector2(0, -40));
+            var b = ScreenAt(position + new Vector2(24, 0));
+            var c = ScreenAt(position + new Vector2(0, 40));
+            var d = ScreenAt(position + new Vector2(-24, 0));
+            float width = 4 * Zoom;
+            Line(a, b, width, color);
+            Line(b, c, width, color);
+            Line(c, d, width, color);
+            Line(d, a, width, color);
         }
 
         void DrawHero()
@@ -166,9 +225,22 @@ namespace OutpostZero
             int frame = moving ? Mathf.FloorToInt(animationTime * (i == 2 ? 10 : 12)) % 8 : 0;
             var previous = GUI.color;
             if (invulnerable > 0 && Mathf.FloorToInt(Time.time * 12) % 2 == 0) GUI.color = new Color(1,1,1,.55f);
-            WorldSprite("player" + i, Position, new[] { frame * width, direction * height, width, height }, width * 1.3f, height * 1.3f, 86, flip);
+            float lift = aerial > 0 ? Mathf.Min(1, (3 - aerial) / .30f) * 300 : 0;
+            if (aerial > 0)
+            {
+                Curve(Position, 248 * RangeFactor, 0, 360, 4, new Color(1, .83f, .46f, .7f), .9f);
+                var airborne = art["cutin2"];
+                WorldSprite("cutin2", Position + Vector2.down * lift, new[] { 0, 0, airborne.width, airborne.height },
+                    height * 1.3f * airborne.width / airborne.height, height * 1.3f, 86, flip);
+            }
+            else WorldSprite("player" + i, Position, new[] { frame * width, direction * height, width, height }, width * 1.3f, height * 1.3f, 86, flip);
             GUI.color = previous;
-            WorldBar(Position, -112, Active.hp / MaxHp(i), new Color(.36f,.82f,.44f));
+            if (blessing > 0 || buffTime > 0 && i == 0)
+                Curve(Position + new Vector2(0, 65), 64, 0, 360, 4,
+                    blessing > 0 ? new Color(.47f,1,.68f,.8f) : new Color(1,.31f,.26f,.72f), .36f);
+            if (i == 2 && invulnerable > .35f)
+                Curve(Position + new Vector2(0, -10), 70 * RangeFactor, 0, 360, 5, new Color(.61f,.86f,1,.82f), 1.43f);
+            WorldBar(Position, -112 - lift, Active.hp / MaxHp(i), new Color(.36f,.82f,.44f));
         }
 
         void WorldBar(Vector2 at, float height, float fraction, Color color)
@@ -206,9 +278,12 @@ namespace OutpostZero
             {
                 int index = game.party[i];
                 var ch = game.characters[index];
-                if (GUI.Button(new Rect(18, 18 + i * 36, 221, 34),
-                    $"{i + 1}  {catalog.characters[index].n}   Lv.{ch.level}   {Mathf.Max(0, Mathf.CeilToInt(ch.hp))}/{(int)MaxHp(index)}", button))
+                float top = 18 + i * 36;
+                if (GUI.Button(new Rect(18, top, 221, 34),
+                    $"       {i + 1}  {catalog.characters[index].n}   Lv.{ch.level}   {Mathf.Max(0, Mathf.CeilToInt(ch.hp))}/{(int)MaxHp(index)}", button))
                     Switch(index);
+                if (Event.current.type == EventType.Repaint)
+                    Sprite("portraits", new Rect(21, top + 2, 29, 30), new[] { index * 240 + 30, 0, 180, 196 });
             }
             GUI.Label(new Rect(20, 91, 221, 27), $"{catalog.regions[TierAt(Position) - 1].n}  ·  {RegionAt(Position)}지역", text);
             float y = h - 57;
@@ -282,6 +357,14 @@ namespace OutpostZero
         }
 
         void Row(string label) => GUILayout.Label(label, text);
+
+        void ItemIcon(string id)
+        {
+            var crop = catalog.icons.FirstOrDefault(icon => icon.id == id)?.rect;
+            if (crop == null) return;
+            Rect bounds = GUILayoutUtility.GetRect(26, 26, GUILayout.Width(26), GUILayout.Height(26));
+            if (Event.current.type == EventType.Repaint) Sprite("icons", bounds, crop);
+        }
         string CostLabel(Amount[] cost) => string.Join(" · ", cost.Select(c => $"{catalog.NameOf(c.id)} {Have(c.id)}/{c.count}"));
 
         void DrawPanel(float w, float h)
@@ -359,6 +442,7 @@ namespace OutpostZero
             foreach (var slot in game.bag.slots.ToArray())
             {
                 GUILayout.BeginHorizontal();
+                ItemIcon(slot.id);
                 Row($"{catalog.NameOf(slot.id)} ×{slot.count}");
                 if (slot.id.StartsWith("wp", StringComparison.Ordinal) && Button("설치"))
                 { selectedBuild = slot.id; Open(null); }
@@ -377,6 +461,7 @@ namespace OutpostZero
                 foreach (var item in game.storage.slots.GroupBy(slot => slot.id).Select(group => (id: group.Key, count: group.Sum(s => s.count))).ToArray())
                 {
                     GUILayout.BeginHorizontal();
+                    ItemIcon(item.id);
                     Row($"{catalog.NameOf(item.id)} ×{item.count}");
                     if (Button("받기", game.bag.CanFit(item.id, 1, Capacity)))
                     {
@@ -436,8 +521,14 @@ namespace OutpostZero
             var ch = game.characters[inspected];
             var weapon = catalog.materials[ch.weapon];
             Row($"Lv.{ch.level}   경험치 {ch.experience}/{ExperienceNeeded(ch)}");
+            GUILayout.BeginHorizontal();
+            ItemIcon($"w{inspected}_{ch.weapon / 3}");
             Row($"무기  {weapon.n} {weapon.g}");
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (ch.armor >= 0) ItemIcon($"a{ch.armor / 3}");
             Row(ch.armor >= 0 ? $"방어구  {catalog.materials[ch.armor].an} {catalog.materials[ch.armor].g}" : "방어구 없음");
+            GUILayout.EndHorizontal();
             if (Button("장비 제작", InHub)) { craftCategory = "장비"; Open("제작"); }
             for (int slot = 0; slot < game.party.Length; slot++)
             {

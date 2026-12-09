@@ -48,7 +48,7 @@ try {
       recipes:RECIPES.map(r=>({...r,cost:entries(r.cost),outItems:entries(r.out)})),
       buildings:named(BLD).map(b=>({...b, art:BMETA[b.id].r, width:BDRAW[b.id],
         upgrades:(TURRET_UP[b.id]||[]).map(c=>({cost:entries(c)}))})),
-      coreArt:BMETA.core.r, icons:rects(ICON_MAP), upgrades:UPG.map(u=>({...u,only:u.only??-1})),
+      coreArt:BMETA.core.r, structureArt:Object.entries(BMETA).map(([id,m])=>({id,rect:m.r,pivot:m.piv,originalWidth:m.ow,originalHeight:m.oh})), icons:rects(ICON_MAP), upgrades:UPG.map(u=>({...u,only:u.only??-1})),
       materials:MATS.map(m=>({...m,cost:entries(m.cost),acost:entries(m.acost)})),
       bagCosts:BAG_EXP.map(cost=>({cost:entries(cost)}))
     }, null, 2)

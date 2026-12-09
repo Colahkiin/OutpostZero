@@ -79,7 +79,7 @@ namespace OutpostZero
         public Vector2 position;
         public float hp, production;
         public int level = 1;
-        [NonSerialized] public float attack;
+        [NonSerialized] public float attack, heading;
     }
 
     [Serializable] internal sealed class Depletion { public string id; public long until; }

@@ -37,4 +37,4 @@ Full parity remains open. The Unity UI omits parts of the original equipment, op
 
 ## Verification
 
-The Windows player has a batch smoke test. Run `Builds/Windows/OutpostZero.exe -batchmode -nographics -outpost-smoke -logFile smoke.log` and check for the success line. It compares the opening state and one fixed-seed chunk with the original browser game, then checks harvesting, bandage crafting and healing, native save round-trip and sprite sheet dimensions. The Edge smoke script captures the HTML baseline, Unity gameplay and Unity crafting menu in `Builds/Verification`.
+The Windows player has a batch smoke test. Run `Builds/Windows/OutpostZero.exe -batchmode -nographics -outpost-smoke -logFile smoke.log` and check for the success line. It compares the opening state and one fixed-seed chunk with the original browser game, then checks harvesting, bandage crafting and healing, native save round-trip and sprite sheet dimensions. The Edge smoke script captures the HTML baseline, Unity gameplay and Unity crafting menu in `Builds/Verification`. Pass `--effects` to activate the katana skills and capture the attack and buff effects.
