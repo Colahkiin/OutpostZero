@@ -18,7 +18,8 @@ namespace OutpostZero
         int selectedInventory = -1;
         bool TouchMode => Application.isMobilePlatform || Input.touchCount > 0 || joystickId >= 0;
         float WorldScale => Screen.height / (TouchMode ? 760f : 1080f);
-        float UiScale => Mathf.Clamp(Mathf.Min(Screen.height / 640f, Screen.width / 920f), .55f, 1);
+        float UiScale => ScaleForViewport(Screen.width, Screen.height);
+        static float ScaleForViewport(int width, int height) => Mathf.Clamp(Mathf.Min(height / 640f, width / 1080f), .55f, 3.5f);
         Vector2 ScreenCenter => new(Screen.width / 2f, Screen.height / 2f);
         Vector2 CameraPosition => placement != null ? NearestHub() : Position;
         float Zoom => placement != null ? Mathf.Min(WorldScale, Mathf.Min(Screen.width, Screen.height) / 1360f) : WorldScale;
@@ -32,16 +33,17 @@ namespace OutpostZero
             foreach (var part in catalog.structureArt) structures.Add(part.id, part);
             foreach (var effect in catalog.effects) effectArt.Add(effect.id, effect);
             LoadHeroArt();
+            LoadGameplaySprites();
         }
 
         void Styles()
         {
             if (text != null) return;
             var font = Resources.Load<Font>("Fonts/NotoSansKR");
-            text = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, wordWrap = true };
+            text = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, fontStyle = FontStyle.Bold, wordWrap = true };
             text.normal.textColor = new Color(.91f, .91f, .92f);
             title = new GUIStyle(text) { fontSize = 18, fontStyle = FontStyle.Bold };
-            button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 13, wordWrap = true, padding = new RectOffset(10, 10, 5, 5),
+            button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 13, fontStyle = FontStyle.Bold, wordWrap = true, padding = new RectOffset(10, 10, 5, 5),
                 border = new RectOffset(2, 2, 2, 2) };
             button.normal.background = ButtonSurface(new Color(.176f, .20f, .25f), new Color(.282f, .314f, .39f));
             button.hover.background = ButtonSurface(new Color(.227f, .26f, .33f), new Color(.34f, .38f, .46f));
@@ -266,15 +268,23 @@ namespace OutpostZero
             Disc(new Rect(shadow.x - 39 * Zoom, shadow.y - 10 * Zoom, 78 * Zoom, 20 * Zoom), new Color(.02f, .025f, .04f, .44f));
             var previous = GUI.color;
             if (invulnerable > 0 && Mathf.FloorToInt(Time.time * 12) % 2 == 0) GUI.color = new Color(1,1,1,.55f);
-            float lift = aerial > 0 ? Mathf.Min(1, (3 - aerial) / .30f) * 300 : 0;
-            if (aerial > 0)
+            float lift = InDescent ? aerialLift * 300 : 0;
+            if (InDescent)
             {
-                Curve(Position, 248 * RangeFactor, 0, 360, 4, new Color(1, .83f, .46f, .7f), .9f);
-                var airborne = art["cutin2"];
-                WorldSprite("cutin2", Position + Vector2.down * lift, new[] { 0, 0, airborne.width, airborne.height },
-                    height * 1.3f * airborne.width / airborne.height, height * 1.3f, 86, flip);
+                Vector2 landing = descentTime > 0 ? descentTarget : LandingTarget;
+                Curve(landing, 300 * RangeFactor, 0, 360, 4, new Color(1, .83f, .46f, .67f), .9f);
+                Curve(landing, 22, 0, 360, 4, new Color(1, .94f, .70f, .96f));
+                Vector2 p = ScreenAt(landing);
+                Line(p + Vector2.left * 12 * Zoom, p + Vector2.right * 12 * Zoom, 2 * Zoom, GoldText);
+                Line(p + Vector2.down * 12 * Zoom, p + Vector2.up * 12 * Zoom, 2 * Zoom, GoldText);
+                if (!DrawGameplaySprite(i, Position + Vector2.down * lift, direction, flip, false))
+                {
+                    var airborne = art["cutin2"];
+                    WorldSprite("cutin2", Position + Vector2.down * lift, new[] { 0, 0, airborne.width, airborne.height },
+                        height * 1.3f * airborne.width / airborne.height, height * 1.3f, 86, flip);
+                }
             }
-            else DrawCharacter(i, Position, frame, direction, flip);
+            else DrawCharacter(i, Position, frame, direction, flip, true);
             GUI.color = previous;
             if (blessing > 0 || buffTime > 0 && i == 0)
                 Curve(Position + new Vector2(0, 65), 64, 0, 360, 4,
@@ -284,8 +294,9 @@ namespace OutpostZero
             WorldBar(Position, -112 - lift, Active.hp / MaxHp(i), new Color(.36f,.82f,.44f));
         }
 
-        void DrawCharacter(int index, Vector2 position, int frame, int row, bool mirror)
+        void DrawCharacter(int index, Vector2 position, int frame, int row, bool mirror, bool active = false)
         {
+            if (DrawGameplaySprite(index, position, row, mirror, active)) return;
             var hero = catalog.characters[index];
             int width = hero.frameWidth, height = hero.frameHeight;
             WorldSprite("player" + index, position, new[] { frame * width, row * height, width, height },

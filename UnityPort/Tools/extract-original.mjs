@@ -45,7 +45,7 @@ try {
         art:OBJ_RECT.slice(i*2,i*2+2).map(rect=>({rect}))})),
       enemies:named(ZT).map(z=>({...z,art:ZRECT[z.id]})),
       regions:REG_NAME.slice(1).map((n,i)=>({n, nodes:entries(OBJ_W[i+1]), enemies:entries(ZT_W[i+1])})),
-      characters:CHAR.map((c,i)=>({...c,...${JSON.stringify(sheetData)}[i],attackInterval:c.int,dialogue:DLG[i],skills:[SKN[i][0],SKX[i],SKN[i][1],SKN[i][2]],
+      characters:CHAR.map((c,i)=>({...c,...${JSON.stringify(sheetData)}[i],attackInterval:c.int,dialogue:DLG[i],skills:[SKN[i][0],i===3?"렌치 회전":SKX[i],SKN[i][1],i===3?"렌치 난타":SKN[i][2]],
         cooldowns:[SKD[i].Q.cd,SKD[i].X.cd,SKD[i].E.cd,0]})),
       recipes:RECIPES.map(r=>({...r,cost:entries(r.cost),outItems:entries(r.out)})),
       buildings:named(BLD).map(b=>({...b, art:BMETA[b.id].r, width:BDRAW[b.id],

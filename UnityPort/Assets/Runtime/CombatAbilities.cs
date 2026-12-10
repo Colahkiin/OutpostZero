@@ -12,6 +12,11 @@ namespace OutpostZero
         readonly List<ScheduledAttack> scheduled = new();
         readonly HashSet<Target> dashHits = new();
         float blessing, stealth, aerial, spin, spinTick, cheerTime, ghostTime, cutinTime;
+        const float DescentDuration = .15f, AerialDuration = 3;
+        float descentTime, aerialLift;
+        Vector2 aerialOrigin, descentOrigin, descentTarget, aimPointer;
+        bool pointerAiming;
+        bool InDescent => aerial > 0 || descentTime > 0;
         int cheerHero = -1, cutinHero;
         bool rapidFire;
         float[] reloadTimers;
@@ -40,7 +45,7 @@ namespace OutpostZero
             ghostTime -= dt;
             cutinTime -= dt;
             smokes.RemoveAll(m => (m.duration -= dt) <= 0);
-            if (aerial > 0 && (aerial -= dt) <= 0) Land();
+
             if (spin > 0)
             {
                 spin -= dt;
@@ -108,9 +113,9 @@ namespace OutpostZero
         void Skill(int slot)
         {
             int hero = game.active;
-            if (aerial > 0)
+            if (InDescent)
             {
-                if (slot == 3) Land();
+                if (slot == 3 && aerial > 0) Land();
                 return;
             }
             if (slot == 3)
@@ -129,6 +134,7 @@ namespace OutpostZero
                 else Dash(hero);
                 AddGauge(15);
             }
+            CharacterAction();
             Notice(Hero.skills[slot]);
         }
 
@@ -218,38 +224,138 @@ namespace OutpostZero
             }
         }
 
+        Vector2 LandingTarget => pointerAiming ? descentTarget : Position;
+
+        void SetLandingTarget(Vector2 point)
+        {
+            descentTarget = aerialOrigin + Vector2.ClampMagnitude(point - aerialOrigin, MovementSpeed() * AerialDuration);
+            pointerAiming = true;
+        }
+
+        void AimDescent(Vector2 step, float dt)
+        {
+            if (descentTime > 0)
+            {
+                descentTime = Mathf.Max(0, descentTime - dt);
+                float progress = 1 - descentTime / DescentDuration;
+                game.position = Vector2.Lerp(descentOrigin, descentTarget, progress);
+                aerialLift = Mathf.Max(0, 1 - progress);
+                if (descentTime <= 0) DescentImpact();
+                return;
+            }
+
+            game.position += step;
+            aerialLift = Mathf.Min(1, aerialLift + dt / .30f);
+            Vector2 pointer = Input.mousePosition;
+            if (step.sqrMagnitude > 0)
+            {
+                pointerAiming = false;
+                aimPointer = pointer;
+            }
+            if (!TouchMode && (pointer - aimPointer).sqrMagnitude > 9 && AimCanvasPoint(pointer))
+            {
+                aimPointer = pointer;
+                SetLandingTarget(MouseWorld());
+            }
+            if (!TouchMode && Input.GetMouseButtonDown(0) && AimCanvasPoint(pointer))
+            {
+                SetLandingTarget(MouseWorld());
+                Land();
+                return;
+            }
+            aerial = Mathf.Max(0, aerial - dt);
+            if (aerial <= 0) Land();
+        }
+
+        bool AimCanvasPoint(Vector2 point) =>
+            point.y > 115 * UiScale && point.y < Screen.height - 115 * UiScale &&
+            point.x >= 0 && point.x < Screen.width;
+
         void Land()
         {
+            descentOrigin = Position;
+            descentTarget = LandingTarget;
+            pointerAiming = false;
             aerial = 0;
-            Pulse(248 * RangeFactor, 5, 110);
+            descentTime = DescentDuration;
+        }
+
+        float SkillSpeed => (1 + Active.Passive("spd") * .04f) * (cheerTime > 0 && cheerHero == 1 ? 1.3f : 1);
+
+        void DescentImpact()
+        {
+            Vector2 center = Position;
+            float radius = 300 * RangeFactor, damage = Damage;
+            Pulse(radius, 1, 109);
+            AtlasEffect("holy_field", center, radius * 2.2f, 3, loop: true);
+            FieldTicks(.5f / SkillSpeed, () =>
+            {
+                foreach (var target in Targets.Where(t => Vector2.Distance(t.pos, center) - t.radius < radius).ToArray())
+                    Hit(target, damage);
+            });
+            invulnerable = Mathf.Max(invulnerable, .3f);
+        }
+
+        void FieldTicks(float interval, Action hit, float first = -1)
+        {
+            for (float time = first < 0 ? interval : first; time <= 3.001f; time += interval)
+                Schedule(time, hit);
         }
 
         void Ultimate(int hero)
         {
             cutinHero = hero;
             cutinTime = 1.1f;
-            if (hero == 2)
+            float speed = SkillSpeed;
+            switch (hero)
             {
-                aerial = 3;
-                dashTime = 0;
-                return;
-            }
-            if (hero == 4) { ArrowRain(); return; }
-            int ticks = hero == 1 ? 20 : 6;
-            for (int i = 0; i < ticks; i++)
-            {
-                int tick = i;
-                Schedule((i + 1) * (3f / ticks), () =>
-                {
-                    if (game.active != hero) return;
-                    if (hero == 1)
+                case 0:
+                    FieldTicks(.5f / speed, () =>
                     {
-                        for (int j = 0; j < 6; j++)
-                            Fire(Position, Rotate(facing, j * 60 + tick * 18), 625 * RangeFactor, 1000, Damage,
-                                pierce: Active.Passive("pierce") + 1);
-                    }
-                    else Pulse(248 * RangeFactor, hero == 0 ? 1 : 1.5f, hero == 3 ? 100 : 0);
-                });
+                        if (game.active != 0) return;
+                        float radius = 300 * RangeFactor;
+                        Pulse(radius, 1);
+                        AtlasEffect("blade_storm", Position, radius * 2.2f, .55f, loop: true);
+                    });
+                    break;
+                case 1:
+                    float angle = 0;
+                    FieldTicks(.04f / speed, () =>
+                    {
+                        if (game.active != 1) return;
+                        angle += 25 / speed;
+                        var travel = Rotate(Vector2.right, angle);
+                        Fire(Position, travel, 625 * RangeFactor, 1000 * speed, Damage * 1.2f,
+                            radius: 6 * RangeFactor, pierce: Active.Passive("pierce") + 1);
+                        Fire(Position, -travel, 625 * RangeFactor, 1000 * speed, Damage * 1.2f,
+                            radius: 6 * RangeFactor, pierce: Active.Passive("pierce") + 1);
+                    }, 0);
+                    break;
+                case 2:
+                    aerial = AerialDuration;
+                    aerialLift = 0;
+                    aerialOrigin = Position;
+                    aimPointer = Input.mousePosition;
+                    pointerAiming = false;
+                    dashTime = 0;
+                    break;
+                case 3:
+                    FieldTicks(.2f / speed, () =>
+                    {
+                        if (game.active == 3) Arc(Position, facing, 260 * RangeFactor, .5f, Damage * .9f);
+                    }, 0);
+                    Schedule(3.01f, () =>
+                    {
+                        if (game.active != 3) return;
+                        float radius = 260 * RangeFactor;
+                        Arc(Position, facing, radius, .5f, Damage * 3);
+                        foreach (var target in zombies.Where(t => t.hp > 0 && Vector2.Distance(t.pos, Position) - t.radius < radius &&
+                            Vector2.Dot((t.pos - Position).normalized, facing) >= .5f))
+                            Push(target, (target.pos - Position).normalized, 220);
+                        AtlasEffect("pound_final", Position + facing * radius * .5f, radius * 1.5f, .60f);
+                    });
+                    break;
+                case 4: ArrowRain(); break;
             }
         }
 
@@ -259,7 +365,7 @@ namespace OutpostZero
             var candidates = zombies.Where(z => z.hp > 0 && Vector2.Distance(z.pos, Position) < AttackRange).ToArray();
             var cluster = candidates.OrderByDescending(z => candidates.Count(o => (o.pos - z.pos).sqrMagnitude < radius * radius)).FirstOrDefault();
             Vector2 point = cluster?.pos ?? Position + facing * 400;
-            float interval = .2f / (1 + Active.Passive("spd") * .04f);
+            float interval = .2f / SkillSpeed;
             float damage = Damage * .4f;
             AtlasEffect("arrow_rain", point, radius * 2.2f, 3, loop: true);
             for (float time = interval; time <= 3.001f; time += interval)
@@ -275,7 +381,7 @@ namespace OutpostZero
 
         void Switch(int hero)
         {
-            if (hero == game.active || switchTime > 0 || aerial > 0 || game.characters[hero].hp <= 0) return;
+            if (hero == game.active || switchTime > 0 || InDescent || game.characters[hero].hp <= 0) return;
             int outgoing = game.active;
             bool charged = Active.gauge >= 100;
             if (charged) Active.gauge = 0;

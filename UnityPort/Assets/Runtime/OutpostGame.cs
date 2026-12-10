@@ -140,7 +140,7 @@ namespace OutpostZero
             scheduled.Clear();
             Array.Clear(reloadTimers, 0, reloadTimers.Length);
             rapidFire = false;
-            aerial = spin = blessing = stealth = cheerTime = ghostTime = cutinTime = 0;
+            aerial = descentTime = aerialLift = spin = blessing = stealth = cheerTime = ghostTime = cutinTime = 0;
         }
 
         void Notice(string message) { notice = message; noticeTime = Time.unscaledTime + 2.6f; }
@@ -252,6 +252,7 @@ namespace OutpostZero
                 game.characters[i].cooldown[slot] = Mathf.Max(0, game.characters[i].cooldown[slot] - dt);
 
             attackTime -= dt;
+            characterAction = Mathf.Max(0, characterAction - dt);
             switchTime -= dt;
             buffTime -= dt;
             invulnerable -= dt;
@@ -319,16 +320,26 @@ namespace OutpostZero
                 MoveDash(dt);
                 return;
             }
-            if (!moving || aerial > 0) return;
-            float speed = 260 * (1 + Active.Passive("move") * .03f);
-            if (ghostTime > 0) speed *= 2;
-            if ((game.active == 0 && buffTime > 0) || blessing > 0) speed *= 1.5f;
-            if (spin > 0) speed *= .7f;
-            Vector2 step = facing * (speed * dt);
+            Vector2 step = moving ? facing * (MovementSpeed() * dt) : Vector2.zero;
+            if (InDescent)
+            {
+                AimDescent(step, dt);
+                return;
+            }
+            if (!moving) return;
             bool Blocked(Vector2 point) => zombies.Any(z => z.hp > 0 && (z.pos - point).sqrMagnitude < z.radius * z.radius);
             if (ghostTime > 0 || !Blocked(Position + step)) game.position += step;
             else if (!Blocked(Position + new Vector2(step.x, 0))) game.position.x += step.x;
             else if (!Blocked(Position + new Vector2(0, step.y))) game.position.y += step.y;
+        }
+
+        float MovementSpeed()
+        {
+            float speed = 260 * (1 + Active.Passive("move") * .03f);
+            if (ghostTime > 0) speed *= 2;
+            if ((game.active == 0 && buffTime > 0) || blessing > 0) speed *= 1.5f;
+            if (spin > 0) speed *= .7f;
+            return speed;
         }
 
         void Spawn()
@@ -458,7 +469,7 @@ namespace OutpostZero
 
         void AutoAttack()
         {
-            if (attackTime > 0 || dashTime > 0 || aerial > 0 || reloadTimers[game.active] > 0) return;
+            if (attackTime > 0 || dashTime > 0 || InDescent || reloadTimers[game.active] > 0) return;
             if (Hero.mag > 0 && Active.magazine <= 0) ReloadNow();
             bool berserk = game.active == 0 && buffTime > 0;
             float reach = Hero.mag > 0 || Hero.bow ? AttackRange : (30 + AttackRange) * (berserk ? 1.5f : 1);
@@ -471,6 +482,7 @@ namespace OutpostZero
             float speed = (1 + Active.Passive("spd") * .04f) * (cheerTime > 0 && cheerHero == 1 ? 1.3f : 1);
             float damage = Damage;
             attackTime = Hero.attackInterval / speed;
+            CharacterAction();
             float angle = Mathf.Clamp(Vector2.SignedAngle(facing, target.pos - Position), -60, 60);
             Vector2 aim = Rotate(facing, angle);
             if (Hero.mag > 0)
@@ -603,7 +615,7 @@ namespace OutpostZero
 
         void Hurt(float amount)
         {
-            if (invulnerable > 0 || aerial > 0 || Active.hp <= 0) return;
+            if (invulnerable > 0 || InDescent || Active.hp <= 0) return;
             Active.hp -= amount * (blessing > 0 ? .8f : 1) * 100 / (100 + CurrentDefense());
             if (game.active == 2 && Random.value < Active.Passive("counter") * .15f)
             {

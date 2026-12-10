@@ -65,7 +65,7 @@ try {
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
     if (message.method === 'Runtime.consoleAPICalled')
       consoleLines.push(message.params.args.map(arg => arg.value ?? arg.description).join(' '));
-    if (message.method === 'Page.javascriptDialogOpening' && process.argv.includes('--v3'))
+    if (message.method === 'Page.javascriptDialogOpening' && (process.argv.includes('--v3') || process.argv.includes('--landing')))
       void rpc('Page.handleJavaScriptDialog',{accept:message.params.type==='confirm'});
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error')
       errors.push(message.params.args.map(arg => arg.value ?? arg.description).join(' '));
@@ -132,13 +132,27 @@ try {
     await capture('original-ashholders-inventory');
   }
   await writeFile(path.join(results,'original-save-v3.json'),await evaluate('localStorage.getItem(SAVE_KEY)'));
+  if (process.argv.includes('--landing')) {
+    const shieldSave = await evaluate(`(() => {
+      const fixture = JSON.parse(localStorage.getItem(SAVE_KEY));
+      const recruit = fixture.recruits.find(c => c.ci === 2);
+      recruit.met = recruit.accepted = recruit.joined = true;
+      recruit.q.got = recruit.q.need;
+      fixture.chars[2].joined = true;
+      fixture.chars[2].ult = 100;
+      fixture.party = [2];
+      fixture.active = 2;
+      return JSON.stringify(fixture);
+    })()`);
+    await writeFile(path.join(results,'original-save-shield.json'),shieldSave);
+  }
   if (process.argv.includes('--ui')) {
     const roster = await evaluate(`(() => {
       const fixture = JSON.parse(localStorage.getItem(SAVE_KEY));
       fixture.chars.forEach(hero => hero.joined = true);
       fixture.recruits.forEach(hero => { hero.joined = hero.met = hero.accepted = true; hero.q.got = hero.q.need; });
       fixture.noteFor = null;
-      fixture.party = [4, 0];
+      fixture.party = [4, 3];
       fixture.chars[4].ult = 100;
       return JSON.stringify(fixture);
     })()`);
@@ -178,6 +192,39 @@ try {
     }
     assert.deepEqual(errors,[]);
     console.log('Unity Web loader finished and accepted a keyboard event without a browser exception');
+    if (process.argv.includes('--uhd')) {
+      await rpc('Emulation.setDeviceMetricsOverride',{width:3840,height:2160,deviceScaleFactor:1,mobile:false});
+      await until(()=>evaluate("document.querySelector('#unity-canvas').width > 3000"));
+      await capture('unity-web-4k');
+      await rpc('Emulation.clearDeviceMetricsOverride');
+      console.log('Unity Web canvas adapts to a 3840×2160 desktop');
+    }
+    if (process.argv.includes('--landing')) {
+      await rpc('DOM.enable');
+      const {root} = await rpc('DOM.getDocument');
+      const {nodeId} = await rpc('DOM.querySelector',{nodeId:root.nodeId,selector:'#outpost-save-file'});
+      assert.ok(nodeId, 'Landing test can import the shield fixture');
+      await rpc('DOM.setFileInputFiles',{nodeId,files:[path.join(results,'original-save-shield.json')]});
+      await until(()=>consoleLines.some(line=>line.includes('OutpostZero imported save file.')));
+      await evaluate("document.querySelector('#unity-canvas').focus()");
+      await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR',windowsVirtualKeyCode:82});
+      await delay(70);
+      await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR',windowsVirtualKeyCode:82});
+      const aim = await evaluate(`(() => {
+        const r = document.querySelector('#unity-canvas').getBoundingClientRect();
+        return {x:Math.floor(r.left + r.width * .66), y:Math.floor(r.top + r.height * .52)};
+      })()`);
+      await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...aim});
+      await delay(260);
+      await capture('unity-web-shield-aim');
+      await rpc('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...aim});
+      await delay(75);
+      await rpc('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...aim});
+      await delay(200);
+      await capture('unity-web-shield-impact');
+      assert.deepEqual(errors,[]);
+      console.log('Unity Web exercised Sword and Shield pointer aim and click-to-land');
+    }
     if (process.argv.includes('--touch')) {
       await rpc('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true,
         screenOrientation:{type:'landscapePrimary',angle:90}});
@@ -224,10 +271,23 @@ try {
           await delay(80);
         }
         await capture('unity-web-character-roster');
-        for (const [key, code] of [['c',67],['r',82]]) {
-          await rpc('Input.dispatchKeyEvent',{type:'keyDown',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
-          await delay(70);
-          await rpc('Input.dispatchKeyEvent',{type:'keyUp',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+        await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'c',code:'KeyC',windowsVirtualKeyCode:67});
+        await delay(80);
+        await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'c',code:'KeyC',windowsVirtualKeyCode:67});
+        await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'2',code:'Digit2',windowsVirtualKeyCode:50});
+        await delay(85);
+        await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'2',code:'Digit2',windowsVirtualKeyCode:50});
+        await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'d',code:'KeyD',windowsVirtualKeyCode:68});
+        await delay(200);
+        await capture('unity-web-mechanic-running');
+        await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD',windowsVirtualKeyCode:68});
+        await delay(120);
+        await capture('unity-web-mechanic');
+        await delay(1700);
+        for (const [key, code] of [['1',49],['r',82]]) {
+          await rpc('Input.dispatchKeyEvent',{type:'keyDown',key,code:key==='1'?'Digit1':'KeyR',windowsVirtualKeyCode:code});
+          await delay(90);
+          await rpc('Input.dispatchKeyEvent',{type:'keyUp',key,code:key==='1'?'Digit1':'KeyR',windowsVirtualKeyCode:code});
         }
         await capture('unity-web-longbow-cutin');
         assert.deepEqual(errors,[]);

@@ -14,22 +14,35 @@ namespace OutpostZero.Editor
             new(.20f, .20f, .44f)
         };
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/Resources/HeroArt/", System.StringComparison.Ordinal)) return;
+            bool gameplay = assetPath.StartsWith("Assets/Resources/Gameplay/", System.StringComparison.Ordinal);
+            if (!gameplay && !assetPath.StartsWith("Assets/Resources/HeroArt/", System.StringComparison.Ordinal)) return;
             var importer = (TextureImporter)assetImporter;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.maxTextureSize = 4096;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaIsTransparency = true;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.textureCompression = gameplay ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
         }
 
         void OnPostprocessTexture(Texture2D texture)
         {
+            if (assetPath.StartsWith("Assets/Resources/Gameplay/", System.StringComparison.Ordinal))
+            {
+                var gamePixels = texture.GetPixels32();
+                for (int i = 0; i < gamePixels.Length; i++)
+                {
+                    var pixel = gamePixels[i];
+                    pixel.a = (byte)Mathf.Clamp((pixel.a - 52) * 255 / 194, 0, 255);
+                    gamePixels[i] = pixel;
+                }
+                texture.SetPixels32(gamePixels);
+                return;
+            }
             const string prefix = "Assets/Resources/Original/player";
             if (!assetPath.StartsWith(prefix, System.StringComparison.Ordinal) ||
                 !assetPath.EndsWith(".png", System.StringComparison.Ordinal)) return;

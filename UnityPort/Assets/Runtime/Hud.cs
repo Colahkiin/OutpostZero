@@ -38,7 +38,7 @@ namespace OutpostZero
             circle.Apply(false, true);
         }
 
-        static GUIStyle HudText(GUIStyle basis, int size, TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = false) =>
+        static GUIStyle HudText(GUIStyle basis, int size, TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = true) =>
             new(basis) { fontSize = size, alignment = anchor, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
                 wordWrap = false, padding = new RectOffset() };
 
@@ -78,6 +78,9 @@ namespace OutpostZero
             if (TouchMode) DrawTouchSkills(w, h, interactive);
             else DrawKeyboardSkills(w, y, interactive);
             DrawQuickItems(w, h, y, interactive);
+            if (aerial > 0)
+                Label(new Rect(0, y - 47, w, 24), TouchMode ? $"강림 {aerial:0.0}초 · 이동 · R 착지" :
+                    $"강림 {aerial:0.0}초 · 이동 또는 마우스로 조준 · 클릭 / R 착지", hudCenter, GoldText);
             if (TouchMode && interactive)
             {
                 float unit = Mathf.Min(w, h) / 100;
@@ -188,7 +191,7 @@ namespace OutpostZero
         string SkillDetail(int slot, float activity) => activity >= 999 ? $"남은 탄 {Active.magazine}" :
             activity > 0 ? $"지속 {activity:0.0}초" : slot < 3 && Active.cooldown[slot] > 0 ? $"{Active.cooldown[slot]:0.0}초" : "";
 
-        bool SkillReady(int slot, float activity) => slot == 3 ? Active.ult >= 100 :
+        bool SkillReady(int slot, float activity) => slot == 3 ? Active.ult >= 100 || aerial > 0 :
             Active.cooldown[slot] <= 0 && activity <= 0;
 
         void DrawKeyboardSkills(float w, float y, bool interactive)

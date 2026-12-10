@@ -37,12 +37,18 @@ The Windows player has a batch smoke test. Run `Builds/Windows/OutpostZero.exe -
 
 ## Character artwork
 
-Anime character illustrations are in `Assets/Resources/HeroArt/`. Sword and Shield uses the shared roster atlas. Katana, Revolver, Pipe and Longbow use individual revisions. The adjacent `framing.json` defines the portrait and ability-illustration crops in gameplay roster order. The Unity HUD, companion dialogue, character tab, and ultimate overlays draw from those crops. The original walking sheets retain their frame coordinates and are color-graded on import by `Assets/Editor/HeroPaletteImporter.cs`.
+Anime character illustrations are in `Assets/Resources/HeroArt/`. Sword and Shield uses the shared roster atlas. Katana, Revolver, Pipe and Longbow use individual revisions. The adjacent `framing.json` defines the portrait and ability-illustration crops in gameplay roster order. The Unity HUD, companion dialogue, character tab, and ultimate overlays draw from those crops. The playable characters use redesigned five-direction atlases in `Assets/Resources/Gameplay/`. Unity animates idle, stride, dash and attack poses from those atlases. The runtime can fall back to the original sprite sheets if a new atlas is missing.
 
 The character artwork was generated with the built-in image tool using the original Ashholders portraits as the character reference. The shared prompt asked for clean linework, bright cel shading, and clear weapon silhouettes. Genshin Impact and Wuthering Waves informed the level of finish.
 
 - Katana keeps her scarlet ribbon and sailor collar and carries a Washing Pole-style nodachi.
 - Revolver keeps her fox features and twin revolvers and wears cobalt-and-gold frontier gear.
 - Sword and Shield keeps her rose hair, silver-lilac armor and gold trim.
-- Pipe keeps the blonde bob and steel pipe and wears a mint-and-yellow mechanic outfit.
+- Pipe keeps her blonde bob and wears goggles, mechanic coveralls and a tool belt. Her oversized adjustable wrench uses the existing melee kit.
 - Longbow keeps her silver-lilac bob and dark suit, with brighter trim and a tactical recurve design.
+
+## Display and ultimate checks
+
+The Unity HUD scales from the actual game viewport. The Pages player expands with desktop windows, including 3840×2160 displays. Run the Edge smoke script with `--uhd` to exercise that resolution.
+
+For Sword and Shield’s **강림**, press **R** to lift off. Move with WASD or the joystick, or aim the landing marker with the mouse. Press **R** again or click the field to land. At the end of the aiming window the character lands automatically. Use `--landing` with the Pages smoke script to capture the aim marker and impact.

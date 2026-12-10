@@ -94,6 +94,50 @@ namespace OutpostZero
                     game.characters.Take(4).All(c => c.joined) && !game.characters[4].joined,
                     "Existing Unity v1 save retains its four unlocked characters");
 
+                Check(ScaleForViewport(3840, 2160) > 3 && ScaleForViewport(1920, 1080) < 2 &&
+                    ScaleForViewport(844, 390) >= .55f, "UI grows for UHD and fits narrow displays");
+                Check(gameplaySprites?.Length == 5 && gameplaySprites.All(sprite => sprite.texture != null &&
+                    sprite.cuts.Length == 6 && sprite.tops.Length == 5 && sprite.bottoms.Length == 5 &&
+                    sprite.cuts[0] >= 0 && sprite.cuts[^1] <= sprite.texture.width &&
+                    Enumerable.Range(0, 5).All(i => sprite.cuts[i + 1] > sprite.cuts[i] &&
+                        sprite.tops[i] >= 0 && sprite.bottoms[i] > sprite.tops[i] && sprite.bottoms[i] <= sprite.texture.height)),
+                    "Five redesigned directional gameplay sprite sheets load with valid atlas rectangles");
+                Check(Resources.Load<Shader>("Gameplay/GameplaySprite") != null, "Continuous sprite animation shader is available");
+
+                ResetWorld();
+                game.active = 2;
+                game.party = new[] { 2 };
+                game.position = Vector2.zero;
+                Active.ult = 100;
+                Skill(3);
+                Check(aerial > 0 && Active.ult == 0, "Sword and Shield becomes airborne");
+                AimDescent(new Vector2(40, 0), .05f);
+                Check(Position.x == 40, "Sword and Shield can steer while airborne");
+                SetLandingTarget(new Vector2(180, 220));
+                Skill(3);
+                Check(descentTime > 0 && descentTarget == new Vector2(180, 220), "Second R locks the selected destination");
+                AimDescent(Vector2.zero, .16f);
+                Check(!InDescent && Position == new Vector2(180, 220) && scheduled.Count == 6 &&
+                    visuals.Any(effect => effect.caption == "holy_field"), "Landing reaches the target and starts the damage field");
+
+                ResetWorld();
+                game.active = 0;
+                Active.ult = 100;
+                Skill(3);
+                Check(scheduled.Count == 6, "Katana storm triggers six ticks");
+                ResetWorld();
+                game.active = 1;
+                Active.ult = 100;
+                Skill(3);
+                TickAbilities(.001f);
+                Check(shots.Count == 2 && Vector2.Dot(shots[0].direction, shots[1].direction) < -.99f,
+                    "Revolver ultimate fires an opposite pair");
+                ResetWorld();
+                game.active = 3;
+                Active.ult = 100;
+                Skill(3);
+                Check(scheduled.Count >= 15, "Wrench ultimate schedules repeated hits and a finisher");
+
                 var args = Environment.GetCommandLineArgs();
                 int fixture = Array.IndexOf(args, "-outpost-browser-save");
                 if (fixture >= 0 && fixture + 1 < args.Length)

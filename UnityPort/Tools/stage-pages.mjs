@@ -40,11 +40,11 @@ await writeFile(path.join(docs,'index.html'),index
   .replace('.then((unityInstance) => {', '.then((unityInstance) => {' + saveHandler)
   .replace('</head>','  <link rel="stylesheet" href="TemplateData/outpost.css">\n  </head>'));
 await writeFile(path.join(docs,'TemplateData','outpost.css'),
-  'body { background: #101410; color: #edf0e9; }\n' +
+  ':root { --outpost-footer: clamp(38px, 4.8dvh, 70px); }\nbody { background: #101410; color: #edf0e9; }\n' +
   '#unity-container.unity-desktop #unity-fullscreen-container:not(:fullscreen) {\n' +
-  '  width: min(100vw, calc((100dvh - 38px) * 1.6), 1600px) !important;\n' +
+  '  width: min(100vw, calc((100dvh - var(--outpost-footer)) * 1.6)) !important;\n' +
   '  height: auto !important;\n  aspect-ratio: 8 / 5;\n}\n' +
-  '#unity-logo-title-footer { filter: invert(1); }\n' +
+  '#unity-footer { height: var(--outpost-footer); }\n#unity-logo-title-footer { filter: invert(1); }\n' +
   '#outpost-import { float: right; margin: 6px 12px 0 0; }\n' +
   '.unity-mobile #unity-footer { display: block; position: fixed; top: 0; right: 0; height: 0; z-index: 2; }\n' +
   '.unity-mobile #unity-logo-title-footer, .unity-mobile #unity-build-title, .unity-mobile #unity-fullscreen-button { display: none; }\n' +
