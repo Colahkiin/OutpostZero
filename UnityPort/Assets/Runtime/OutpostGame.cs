@@ -228,12 +228,22 @@ namespace OutpostZero
                 if (placement != null || selectedBuild != null) { placement = null; selectedBuild = null; }
                 else if (panel != "강화 선택" && panel != DialoguePanel) Open(panel == null ? "메뉴" : null);
             }
-            if (Input.GetKeyDown(KeyCode.C)) Toggle("제작");
+            if (Input.GetKeyDown(KeyCode.C))
+            {
+                if (GameTabs.Contains(panel)) Open(null);
+                else if (panel == null) Open(lastTab);
+            }
+            if (panel == "가방" && Input.GetKeyDown(KeyCode.F)) DepositAll();
+            if (GameTabs.Contains(panel))
+            {
+                if (Input.GetKeyDown(KeyCode.Q)) Open(GameTabs[(Array.IndexOf(GameTabs, panel) + GameTabs.Length - 1) % GameTabs.Length]);
+                if (Input.GetKeyDown(KeyCode.E)) Open(GameTabs[(Array.IndexOf(GameTabs, panel) + 1) % GameTabs.Length]);
+            }
             if (Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(KeyCode.Tab)) Toggle("가방");
             if (Input.GetKeyDown(KeyCode.P)) Toggle("강화");
             if (panel == DialoguePanel)
             {
-                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return)) AdvanceCompanionDialogue();
+                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) AdvanceCompanionDialogue();
                 return;
             }
             if (panel != null) return;
@@ -583,13 +593,18 @@ namespace OutpostZero
             }
         }
 
-        void Hurt(float amount)
+        int CurrentDefense()
         {
-            if (invulnerable > 0 || aerial > 0 || Active.hp <= 0) return;
             int armor = Active.armor >= 0 ? catalog.materials[Active.armor].def : 0;
             int defense = armor + Active.Passive("def") * 10 + (game.active == 2 ? 20 : 0);
             if (cheerTime > 0 && cheerHero == 2) defense += 150;
-            Active.hp -= amount * (blessing > 0 ? .8f : 1) * 100 / (100 + Mathf.Min(900, defense));
+            return Mathf.Min(900, defense);
+        }
+
+        void Hurt(float amount)
+        {
+            if (invulnerable > 0 || aerial > 0 || Active.hp <= 0) return;
+            Active.hp -= amount * (blessing > 0 ? .8f : 1) * 100 / (100 + CurrentDefense());
             if (game.active == 2 && Random.value < Active.Passive("counter") * .15f)
             {
                 Pulse(AttackRange, 1.5f, 65);

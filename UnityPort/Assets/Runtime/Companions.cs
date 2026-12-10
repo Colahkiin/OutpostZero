@@ -137,48 +137,52 @@ namespace OutpostZero
             Save(false);
             BeginCompanionDialogue(null, new[] { "누군가가 보낸 쪽지다. 지도 위에 표시가 그려져 있다…", "\"???\"를 찾아가 보자." }, false);
         }
-        void DrawRecruitTracker()
+        void DrawRecruitTracker(float w, float h)
         {
-            var candidate = game.noteFor >= 0 ? game.companions[game.noteFor] :
-                game.companions.FirstOrDefault(c => c.accepted && !c.joined);
-            if (candidate == null) return;
-            Rect bounds = new(12, 130, 236, 57);
-            Fill(bounds, dark);
-            string caption = candidate.met
-                ? $"{catalog.characters[candidate.hero].n} · {catalog.enemies.First(e => e.id == candidate.enemy).n} {candidate.kills}/{candidate.need}"
-                : "쪽지 · 낯선 동료 찾기";
-            var delta = candidate.position - Position;
-            GUI.Label(new Rect(20, 132, 221, 26), caption, text);
-            GUI.Label(new Rect(48, 158, 180, 24), $"{Mathf.RoundToInt(delta.magnitude)}", text);
-            if (Event.current.type != EventType.Repaint) return;
-            Vector2 at = new(32, 171), direction = delta.normalized;
-            Vector2 tip = at + direction * 9;
-            Line(at - direction * 7, tip, 2, Steel);
-            Line(tip, tip - Rotate(direction, 34) * 6, 2, Steel);
-            Line(tip, tip - Rotate(direction, -34) * 6, 2, Steel);
+            int line = 0;
+            for (int i = 0; i < game.companions.Count; i++)
+            {
+                var candidate = game.companions[i];
+                bool note = game.noteFor == i && !candidate.met;
+                if (candidate.joined || (!candidate.met && !note)) continue;
+                if (line == 0) Label(new Rect(w - 340, 119, 324, 18), "퀘스트", hudRight, GoldText);
+                string name = note ? "???" : catalog.characters[candidate.hero].n;
+                Color color = note ? new Color(.88f, .78f, 1) : candidate.kills >= candidate.need ? GoldText : new Color(.75f, .89f, 1);
+                string task = note ? "???를 찾아가자" : candidate.kills >= candidate.need ? $"{name}: 보고하러 가기" :
+                    $"{name}: {catalog.enemies.First(e => e.id == candidate.enemy).n} {candidate.kills}/{candidate.need}";
+                Label(new Rect(w - 340, 139 + 18 * line++, 324, 18), task, hudRight, color);
+                Vector2 delta = candidate.position - Position;
+                if (delta.sqrMagnitude >= 500 * 500)
+                    DrawDirection(w, h, delta, 90, $"{name} {Mathf.RoundToInt(delta.magnitude / 100)}m", color);
+            }
         }
 
         void DrawCompanionDialogue(float width, float height)
         {
             if (dialogueLines == null) return;
-            float boxWidth = Mathf.Min(700, width - 26);
-            var bounds = new Rect((width - boxWidth) / 2, height - 140, boxWidth, 128);
-            Fill(bounds, dark);
+            Fill(new Rect(0, 0, width, height), new Color(0, 0, 0, .18f));
+            float boxWidth = Mathf.Min(880, width * .92f);
+            float boxHeight = Mathf.Min(182, height * .43f);
+            var bounds = new Rect((width - boxWidth) / 2, height - Mathf.Min(150, height * .26f) - boxHeight, boxWidth, boxHeight);
+            Frame(bounds, new Color(.353f, .396f, .471f), new Color(.07f, .08f, .105f, .94f), 2);
             float left = bounds.x + 14;
             string line = dialogueLines[dialogueLine];
             if (speaker != null)
             {
-                if (Event.current.type == EventType.Repaint)
-                    Sprite("portraits", new Rect(left, bounds.y + 12, 82, 100),
-                        new[] { speaker.hero * 240 + 60, 8, 120, 146 });
-                left += 96;
+                float portrait = Mathf.Min(150, boxHeight - 26);
+                Frame(new Rect(left, bounds.y + 13, portrait, portrait), PanelBorder, new Color(.91f, .9f, .85f), 2);
+                var face = new Rect(left + 2, bounds.y + 15, portrait - 4, portrait - 4);
+                if (Event.current.type == EventType.Repaint && !DrawHeroPortrait(speaker.hero, face))
+                    Sprite("portraits", face, new[] { speaker.hero * 240 + 60, 8, 120, 120 });
+                left += portrait + 16;
                 var hero = catalog.characters[speaker.hero];
-                GUI.Label(new Rect(left, bounds.y + 7, bounds.xMax - left - 10, 32), hero.n, title);
+                Label(new Rect(left, bounds.y + 10, bounds.xMax - left - 10, 30), hero.n, title, GoldText);
                 string quest = $"{catalog.enemies.First(e => e.id == speaker.enemy).n} {speaker.need}마리";
                 line = line.Replace("{q}", quest).Replace("{p}", $"{speaker.kills}/{speaker.need}");
             }
             GUI.Label(new Rect(left, bounds.y + 41, bounds.xMax - left - 10, 68), line, text);
-            if (GUI.Button(new Rect(bounds.xMax - 98, bounds.yMax - 34, 86, 25), "다음 [F]", button))
+            Label(new Rect(left, bounds.yMax - 30, bounds.xMax - left - 16, 20), "클릭 · F · 스페이스로 계속", hudRight, Muted);
+            if (GUI.Button(bounds, GUIContent.none, GUIStyle.none))
                 AdvanceCompanionDialogue();
         }
     }

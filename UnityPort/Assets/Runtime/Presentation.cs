@@ -14,10 +14,11 @@ namespace OutpostZero
         bool confirmReset, showCode;
         Vector2? joystick;
         int joystickId = -1;
-        string craftCategory = "건축";
+        string craftCategory = "건축", lastTab = "가방";
+        int selectedInventory = -1;
         bool TouchMode => Application.isMobilePlatform || Input.touchCount > 0 || joystickId >= 0;
         float WorldScale => Screen.height / (TouchMode ? 760f : 1080f);
-        float UiScale => Mathf.Clamp(Screen.height / 760f, .62f, 1.25f);
+        float UiScale => Mathf.Clamp(Mathf.Min(Screen.height / 640f, Screen.width / 920f), .55f, 1);
         Vector2 ScreenCenter => new(Screen.width / 2f, Screen.height / 2f);
         Vector2 CameraPosition => placement != null ? NearestHub() : Position;
         float Zoom => placement != null ? Mathf.Min(WorldScale, Mathf.Min(Screen.width, Screen.height) / 1360f) : WorldScale;
@@ -30,18 +31,44 @@ namespace OutpostZero
             foreach (var texture in Resources.LoadAll<Texture2D>("Original")) art.Add(texture.name, texture);
             foreach (var part in catalog.structureArt) structures.Add(part.id, part);
             foreach (var effect in catalog.effects) effectArt.Add(effect.id, effect);
+            LoadHeroArt();
         }
 
         void Styles()
         {
             if (text != null) return;
             var font = Resources.Load<Font>("Fonts/NotoSansKR");
-            text = new GUIStyle(GUI.skin.label) { font = font, fontSize = 16, wordWrap = true };
-            text.normal.textColor = cream;
-            title = new GUIStyle(text) { fontSize = 23, fontStyle = FontStyle.Bold };
-            button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 15, wordWrap = true, padding = new RectOffset(9, 9, 5, 5) };
-            field = new GUIStyle(GUI.skin.textArea) { font = font, fontSize = 14, wordWrap = true };
-            box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(18, 18, 14, 14) };
+            text = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, wordWrap = true };
+            text.normal.textColor = new Color(.91f, .91f, .92f);
+            title = new GUIStyle(text) { fontSize = 18, fontStyle = FontStyle.Bold };
+            button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 13, wordWrap = true, padding = new RectOffset(10, 10, 5, 5),
+                border = new RectOffset(2, 2, 2, 2) };
+            button.normal.background = ButtonSurface(new Color(.176f, .20f, .25f), new Color(.282f, .314f, .39f));
+            button.hover.background = ButtonSurface(new Color(.227f, .26f, .33f), new Color(.34f, .38f, .46f));
+            button.active.background = button.hover.background;
+            button.focused.background = button.normal.background;
+            foreach (var state in new[] { button.normal, button.hover, button.active, button.focused }) state.textColor = text.normal.textColor;
+            selectedButton = new GUIStyle(button);
+            selectedButton.normal.background = selectedButton.hover.background = selectedButton.active.background =
+                selectedButton.focused.background = ButtonSurface(new Color(.176f, .20f, .25f), Gold);
+            foreach (var state in new[] { selectedButton.normal, selectedButton.hover, selectedButton.active, selectedButton.focused })
+                state.textColor = GoldText;
+            field = new GUIStyle(GUI.skin.textArea) { font = font, fontSize = 13, wordWrap = true };
+            box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(20, 20, 16, 16) };
+            box.normal.background = null;
+            SetupHudStyles(text);
+        }
+
+        static Texture2D ButtonSurface(Color fill, Color border)
+        {
+            var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            var pixels = new Color[16];
+            for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
+                pixels[y * 4 + x] = x > 0 && x < 3 && y > 0 && y < 3 ? fill : border;
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         void Fill(Rect rectangle, Color color)
@@ -171,15 +198,7 @@ namespace OutpostZero
                     DrawEffectFrame("bind", zombie.pos + Vector2.up * zombie.radius, zombie.radius * 5, Time.time * 12 % 8,
                         opacity: Mathf.Min(1, zombie.bound * 3), heightScale: .45f);
             DrawVisuals();
-            if (cutinTime > 0 && art.TryGetValue("cutin" + cutinHero, out var cutin))
-            {
-                var previous = GUI.color;
-                GUI.color = new Color(1, 1, 1, .7f * Mathf.Clamp01(cutinTime / .8f));
-                float height = 800 * Zoom;
-                float width = height * cutin.width / cutin.height;
-                GUI.DrawTexture(new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height), cutin);
-                GUI.color = previous;
-            }
+            if (cutinTime > 0) DrawRedesignedCutin(cutinHero, .7f * Mathf.Clamp01(cutinTime / .8f));
             if (placement != null || selectedBuild != null)
             {
                 Vector2 target = Snap(MouseWorld()), point = ScreenAt(target);
@@ -243,6 +262,8 @@ namespace OutpostZero
             int i = game.active;
             int height = Hero.frameHeight;
             int frame = moving ? Mathf.FloorToInt(animationTime * Hero.fps) % Hero.frames : 0;
+            var shadow = ScreenAt(Position + new Vector2(0, 78));
+            Disc(new Rect(shadow.x - 39 * Zoom, shadow.y - 10 * Zoom, 78 * Zoom, 20 * Zoom), new Color(.02f, .025f, .04f, .44f));
             var previous = GUI.color;
             if (invulnerable > 0 && Mathf.FloorToInt(Time.time * 12) % 2 == 0) GUI.color = new Color(1,1,1,.55f);
             float lift = aerial > 0 ? Mathf.Min(1, (3 - aerial) / .30f) * 300 : 0;
@@ -288,9 +309,9 @@ namespace OutpostZero
             var matrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(UiScale, UiScale, 1));
             float w = Screen.width / UiScale, h = Screen.height / UiScale;
-            if (panel == null) DrawHud(w, h);
-            else if (panel == DialoguePanel) DrawCompanionDialogue(w, h);
-            else DrawPanel(w, h);
+            DrawHud(w, h, panel == null);
+            if (panel == DialoguePanel) DrawCompanionDialogue(w, h);
+            else if (panel != null) DrawPanel(w, h);
             if (Time.unscaledTime < noticeTime)
             {
                 float width = Mathf.Min(480, w - 24);
@@ -298,44 +319,6 @@ namespace OutpostZero
                 GUI.Label(new Rect((w - width) / 2 + 12, h - 108, width - 24, 32), notice, text);
             }
             GUI.matrix = matrix;
-        }
-
-        void DrawHud(float w, float h)
-        {
-            Fill(new Rect(12, 12, 236, 111), dark);
-            for (int i = 0; i < game.party.Length; i++)
-            {
-                int index = game.party[i];
-                var ch = game.characters[index];
-                float top = 18 + i * 36;
-                if (GUI.Button(new Rect(18, top, 221, 34),
-                    $"       {i + 1}  {catalog.characters[index].n}   Lv.{ch.level}   {Mathf.Max(0, Mathf.CeilToInt(ch.hp))}/{(int)MaxHp(index)}", button))
-                    Switch(index);
-                if (Event.current.type == EventType.Repaint)
-                    Sprite("portraits", new Rect(21, top + 2, 29, 30), new[] { index * 240 + 30, 0, 180, 196 });
-            }
-            GUI.Label(new Rect(20, 91, 221, 27), $"{catalog.regions[TierAt(Position) - 1].n}  ·  {RegionAt(Position)}지역", text);
-            DrawRecruitTracker();
-            float y = h - 57;
-            string[] keys = { "Q", "E", "Shift", "R" };
-            float skillWidth = Mathf.Min(114, (w - 14) / 4);
-            for (int i = 0; i < 4; i++)
-            {
-                string status = i == 3 ? $"{Mathf.FloorToInt(Active.ult)}%" :
-                    Active.cooldown[i] > 0 ? $"{Active.cooldown[i]:0.0}s" : keys[i];
-                if (GUI.Button(new Rect(w - (4 - i) * skillWidth - 6, y, skillWidth - 3, 45),
-                    $"{Hero.skills[i]}\n{status}", button)) Skill(i);
-            }
-            if (GUI.Button(new Rect(w - 82, 12, 68, 36), "메뉴", button)) Open("메뉴");
-            if (GUI.Button(new Rect(w - 156, 12, 68, 36), "가방", button)) Open("가방");
-            if (w > 450 && GUI.Button(new Rect(w - 230, 12, 68, 36), "제작", button)) Open("제작");
-            if (TouchMode)
-            {
-                if (GUI.Button(new Rect(w - 220, y - 41, 68, 34), "상호작용", button)) Interact();
-                if (GUI.Button(new Rect(w - 149, y - 41, 68, 34), $"붕대 {game.bandages}", button)) Bandage();
-                if (GUI.Button(new Rect(w - 78, y - 41, 68, 34), $"포탈 {game.scrolls}", button)) Portal();
-            }
-            ReadJoystick(w, h);
         }
 
         void ReadJoystick(float w, float h)
@@ -365,6 +348,8 @@ namespace OutpostZero
         void Open(string next)
         {
             panel = next;
+            if (GameTabs.Contains(next)) lastTab = next;
+            selectedInventory = -1;
             scroll = Vector2.zero;
             joystick = null;
             joystickId = -1;
@@ -399,30 +384,37 @@ namespace OutpostZero
 
         void DrawPanel(float w, float h)
         {
-            Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, .66f));
-            float width = Mathf.Min(810, w - 24), height = Mathf.Min(620, h - 24);
+            Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, .55f));
+            float width = Mathf.Min(900, w - 26), height = Mathf.Min(h * .9f, GameTabs.Contains(panel) ? h : 490);
             var area = new Rect((w - width) / 2, (h - height) / 2, width, height);
-            Fill(area, dark);
+            Frame(area, PanelBorder, PanelBackground);
             GUILayout.BeginArea(area, box);
             string current = panel;
+            bool grouped = GameTabs.Contains(current);
             GUILayout.BeginHorizontal();
-            GUILayout.Label(current, title);
+            GUILayout.Label(grouped ? "가방 · 캐릭터 · 제작 · 메뉴" : current == "강화 선택" ? "레벨 업! 강화를 하나 고르세요" : current, title);
+            if (grouped) GUILayout.Label("(C·I 또는 Esc로 닫기)", mutedText, GUILayout.Width(158));
             GUILayout.FlexibleSpace();
             if (current != "강화 선택" && Button("닫기", true, GUILayout.Width(72))) Open(null);
             GUILayout.EndHorizontal();
-            if (current != "강화 선택")
+            if (grouped)
             {
                 GUILayout.BeginHorizontal();
-                foreach (var tab in new[] { "가방", "제작", "캐릭터", "강화", "메뉴" })
-                    if (Button(tab, current != tab)) Open(tab);
+                GUILayout.Label("Q  E  탭 이동", mutedText, GUILayout.Width(82));
+                foreach (var tab in GameTabs)
+                    if (GUILayout.Button(tab, current == tab ? selectedButton : button, GUILayout.MinWidth(40))) Open(tab);
                 GUILayout.EndHorizontal();
+                GUILayout.Space(10);
             }
             scroll = GUILayout.BeginScrollView(scroll);
             switch (current)
             {
                 case "메뉴": DrawMenu(); break;
-                case "가방": DrawInventory(); break;
-                case "제작": DrawCraft(); break;
+                case "가방": DrawInventory(width - 44); break;
+                case "건축": case "제련": case "소모품": case "결정체": case "장비":
+                    craftCategory = current;
+                    DrawCraft();
+                    break;
                 case "캐릭터": DrawParty(); break;
                 case "강화": DrawPassives(); break;
                 case "강화 선택": DrawLevel(); break;
@@ -466,54 +458,112 @@ namespace OutpostZero
             }
         }
 
-        void DrawInventory()
+        void DrawInventory(float width)
         {
-            Row($"가방  {game.bag.slots.Count}/{Capacity}   ·   붕대 {game.bandages}   ·   포탈 {game.scrolls}");
-            foreach (var slot in game.bag.slots.ToArray())
+            bool columns = InHub && width >= 795;
+            float column = columns ? (width - 12) / 2 : width;
+            if (columns) GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(column));
+            Row($"붕대 ×{game.bandages}   `      포탈 주문서 ×{game.scrolls}   B");
+            GUILayout.Space(8);
+            Row($"가방 확장  ({game.bagExpansion}/{catalog.bagCosts.Length}단계)");
+            if (game.bagExpansion < catalog.bagCosts.Length)
             {
+                var cost = catalog.bagCosts[game.bagExpansion].cost;
                 GUILayout.BeginHorizontal();
-                ItemIcon(slot.id);
+                Row($"{game.bagExpansion + 1}단계 확장  {Capacity} → {Capacity + 6}칸\n{CostLabel(cost)}");
+                if (Button("확장", InHub && CanPay(cost), GUILayout.Width(64))) { Pay(cost); game.bagExpansion++; }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Space(8);
+            Row($"가방 ({game.bag.slots.Count}/{Capacity})");
+            DrawItemGrid(game.bag.slots.ToArray(), Capacity, column, selectedInventory, false, index => selectedInventory = index);
+            if (selectedInventory >= 0 && selectedInventory < game.bag.slots.Count)
+            {
+                var slot = game.bag.slots[selectedInventory];
+                GUILayout.BeginHorizontal();
                 Row($"{catalog.NameOf(slot.id)} ×{slot.count}");
                 if (slot.id.StartsWith("wp", StringComparison.Ordinal) && Button("설치"))
                 { selectedBuild = slot.id; Open(null); }
                 if (InHub && Button("창고에 넣기"))
-                { game.storage.Add(slot.id, slot.count); game.bag.Take(slot.id, slot.count); }
+                {
+                    game.storage.Add(slot.id, slot.count);
+                    game.bag.slots.Remove(slot);
+                    selectedInventory = -1;
+                }
+                GUILayout.FlexibleSpace();
                 GUILayout.EndHorizontal();
             }
+            GUILayout.EndVertical();
+
             if (InHub)
             {
-                if (Button("재료 모두 넣기", game.bag.slots.Count > 0))
+                if (columns) GUILayout.Space(12);
+                else GUILayout.Space(14);
+                GUILayout.BeginVertical(GUILayout.Width(column));
+                Row("창고 · 도감");
+                GUILayout.Label("거점·웨이포인트 공유 · 칸을 누르면 가방으로", mutedText);
+                var stored = catalog.items.Where(item => item.id != "note" && item.id != "bandage" && item.id != "portal" &&
+                    !item.id.StartsWith("sp_", StringComparison.Ordinal))
+                    .Select(item => new Stack { id = item.id, count = game.storage.Count(item.id) }).ToArray();
+                DrawItemGrid(stored, stored.Length, column, -1, true, index => Withdraw(stored[index]));
+                GUILayout.BeginHorizontal();
+                if (Button("재료 모두 넣기  F", game.bag.slots.Count > 0, GUILayout.Width(120))) DepositAll();
+                if (Button("모두 꺼내기", game.storage.slots.Count > 0, GUILayout.Width(92)))
+                    foreach (var item in stored) Withdraw(item);
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                GUILayout.EndVertical();
+            }
+            if (columns) GUILayout.EndHorizontal();
+        }
+
+        void DepositAll()
+        {
+            if (!InHub) return;
+            foreach (var slot in game.bag.slots) game.storage.Add(slot.id, slot.count);
+            game.bag.slots.Clear();
+            selectedInventory = -1;
+        }
+
+        void Withdraw(Stack item)
+        {
+            if (item.count <= 0) return;
+            int left = game.bag.Add(item.id, item.count, Capacity);
+            game.storage.Take(item.id, item.count - left);
+        }
+
+        void DrawItemGrid(Stack[] displayed, int capacity, float width, int selected, bool codex, Action<int> click)
+        {
+            const float cellHeight = 46, gap = 4;
+            float cellWidth = Mathf.Min(66, width / 6 - gap);
+            int rows = (capacity + 5) / 6;
+            Rect grid = GUILayoutUtility.GetRect(6 * (cellWidth + gap), rows * (cellHeight + gap),
+                GUILayout.ExpandWidth(false), GUILayout.ExpandHeight(false));
+            for (int i = 0; i < capacity; i++)
+            {
+                var slot = i < displayed.Length ? displayed[i] : null;
+                bool filled = slot != null && slot.count > 0;
+                var rect = new Rect(grid.x + (i % 6) * (cellWidth + gap), grid.y + (i / 6) * (cellHeight + gap), cellWidth, cellHeight);
+                if (Event.current.type == EventType.Repaint)
                 {
-                    foreach (var slot in game.bag.slots) game.storage.Add(slot.id, slot.count);
-                    game.bag.slots.Clear();
-                }
-                Row("공유 창고");
-                foreach (var item in game.storage.slots.GroupBy(slot => slot.id).Select(group => (id: group.Key, count: group.Sum(s => s.count))).ToArray())
-                {
-                    GUILayout.BeginHorizontal();
-                    ItemIcon(item.id);
-                    Row($"{catalog.NameOf(item.id)} ×{item.count}");
-                    if (Button("받기", game.bag.CanFit(item.id, 1, Capacity)))
+                    Frame(rect, i == selected ? Gold : PanelBorder,
+                        filled ? new Color(.145f, .165f, .196f) : new Color(.135f, .15f, .175f));
+                    if (filled)
                     {
-                        int left = game.bag.Add(item.id, item.count, Capacity);
-                        game.storage.Take(item.id, item.count - left);
+                        var crop = catalog.icons.FirstOrDefault(icon => icon.id == slot.id)?.rect;
+                        if (crop != null) Sprite("icons", new Rect(rect.center.x - 16, rect.y + 8, 32, 32), crop);
+                        if (!codex) Label(new Rect(rect.x + 4, rect.y + 1, rect.width - 8, 13), catalog.NameOf(slot.id), hudSmall, Muted);
+                        Label(new Rect(rect.xMax - 36, rect.yMax - 17, 32, 15), slot.count.ToString(), hudRight, GoldText);
                     }
-                    GUILayout.EndHorizontal();
+                    else if (codex) Label(rect, "?", hudCenter, new Color(.28f, .31f, .36f));
                 }
-                if (game.bagExpansion < catalog.bagCosts.Length)
-                {
-                    var cost = catalog.bagCosts[game.bagExpansion].cost;
-                    if (Button($"가방 확장  +6   {CostLabel(cost)}", CanPay(cost))) { Pay(cost); game.bagExpansion++; }
-                }
+                if (filled && GUI.Button(rect, GUIContent.none, GUIStyle.none)) click(i);
             }
         }
 
         void DrawCraft()
         {
-            GUILayout.BeginHorizontal();
-            foreach (var category in new[] { "건축", "제련", "소모품", "결정체", "장비" })
-                if (Button(category, craftCategory != category)) craftCategory = category;
-            GUILayout.EndHorizontal();
             if (craftCategory == "장비")
             {
                 var character = game.characters[inspected];
@@ -535,10 +585,17 @@ namespace OutpostZero
             foreach (var recipe in catalog.recipes.Where(r => r.cat == craftCategory))
             {
                 GUILayout.BeginHorizontal();
-                Row($"{recipe.n}   {CostLabel(recipe.cost)}\n{recipe.note}");
+                GUILayout.BeginVertical();
+                Row(recipe.n);
+                GUILayout.Label(CostLabel(recipe.cost), mutedText);
+                if (!string.IsNullOrEmpty(recipe.note)) GUILayout.Label(recipe.note, mutedText);
+                GUILayout.EndVertical();
                 if (Button(string.IsNullOrEmpty(recipe.build) ? "제작" : "설치", CanCraft(recipe), GUILayout.Width(80)))
                     Craft(recipe);
                 GUILayout.EndHorizontal();
+                var separator = GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true));
+                if (Event.current.type == EventType.Repaint) Fill(separator, PanelBorder);
+                GUILayout.Space(4);
             }
         }
 
@@ -546,7 +603,21 @@ namespace OutpostZero
         {
             GUILayout.BeginHorizontal();
             for (int i = 0; i < game.characters.Length; i++)
-                if (Button(catalog.characters[i].n, i != inspected)) inspected = i;
+            {
+                Rect card = GUILayoutUtility.GetRect(78, 114, GUILayout.ExpandWidth(true), GUILayout.MaxWidth(136));
+                if (GUI.Button(card, GUIContent.none, GUIStyle.none)) inspected = i;
+                if (Event.current.type != EventType.Repaint) continue;
+                Frame(card, i == inspected ? Gold : PanelBorder, new Color(.145f, .165f, .196f), 2);
+                if (game.characters[i].joined)
+                {
+                    Rect portrait = new(card.x + 2, card.y + 2, card.width - 4, card.height - 23);
+                    if (!DrawHeroPortrait(i, portrait))
+                        Sprite("portraits", portrait, new[] { i * 240 + 30, 0, 180, 196 });
+                }
+                Label(new Rect(card.x + 2, card.yMax - 21, card.width - 4, 20),
+                    game.characters[i].joined ? catalog.characters[i].n : "???", hudCenter,
+                    i == inspected ? GoldText : Color.white);
+            }
             GUILayout.EndHorizontal();
             var ch = game.characters[inspected];
             var weapon = catalog.materials[ch.weapon];
@@ -560,7 +631,7 @@ namespace OutpostZero
             Row(ch.armor >= 0 ? $"방어구  {catalog.materials[ch.armor].an} {catalog.materials[ch.armor].g}" : "방어구 없음");
             GUILayout.EndHorizontal();
             if (!ch.joined) { Row("아직 영입하지 않은 동료예요"); return; }
-            if (Button("장비 제작", InHub)) { craftCategory = "장비"; Open("제작"); }
+            if (Button("장비 제작", InHub)) { Open("장비"); }
             if (game.party.Length == 1 && Button("출전 2에 배치", InHub && game.party[0] != inspected))
                 game.party = new[] { game.party[0], inspected };
             for (int slot = 0; slot < game.party.Length; slot++)

@@ -34,3 +34,15 @@ Full parity remains open. The Unity UI omits parts of the original equipment, op
 ## Verification
 
 The Windows player has a batch smoke test. Run `Builds/Windows/OutpostZero.exe -batchmode -nographics -outpost-smoke -logFile smoke.log` and check for the success line. It compares the opening state and one fixed-seed chunk with the original browser game, then checks recruitment, longbow skills, harvesting, crafting, healing, native save round trips, and sprite dimensions. Supply `-outpost-browser-save Builds/Verification/original-save-v3.json` to test importing the browser fixture captured by the Edge script. The Edge smoke script captures the HTML baseline, Unity gameplay and Unity crafting menu in `Builds/Verification`. Pass `--effects` to capture skill effects, `--touch` for touch emulation, and `--v3` to exercise the Pages file picker with the upstream save.
+
+## Character artwork
+
+Anime character illustrations are in `Assets/Resources/HeroArt/`. Sword and Shield uses the shared roster atlas. Katana, Revolver, Pipe and Longbow use individual revisions. The adjacent `framing.json` defines the portrait and ability-illustration crops in gameplay roster order. The Unity HUD, companion dialogue, character tab, and ultimate overlays draw from those crops. The original walking sheets retain their frame coordinates and are color-graded on import by `Assets/Editor/HeroPaletteImporter.cs`.
+
+The character artwork was generated with the built-in image tool using the original Ashholders portraits as the character reference. The shared prompt asked for clean linework, bright cel shading, and clear weapon silhouettes. Genshin Impact and Wuthering Waves informed the level of finish.
+
+- Katana keeps her scarlet ribbon and sailor collar and carries a Washing Pole-style nodachi.
+- Revolver keeps her fox features and twin revolvers and wears cobalt-and-gold frontier gear.
+- Sword and Shield keeps her rose hair, silver-lilac armor and gold trim.
+- Pipe keeps the blonde bob and steel pipe and wears a mint-and-yellow mechanic outfit.
+- Longbow keeps her silver-lilac bob and dark suit, with brighter trim and a tactical recurve design.

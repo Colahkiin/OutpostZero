@@ -124,7 +124,26 @@ try {
   assert.ok(baseline.opened);
   assert.equal(baseline.savedVersion,3);
   await capture('original-browser');
+  if (process.argv.includes('--ui')) {
+    await evaluate("closeModals()");
+    await delay(150);
+    await capture('original-ashholders-hud');
+    await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'i',bubbles:true}))");
+    await capture('original-ashholders-inventory');
+  }
   await writeFile(path.join(results,'original-save-v3.json'),await evaluate('localStorage.getItem(SAVE_KEY)'));
+  if (process.argv.includes('--ui')) {
+    const roster = await evaluate(`(() => {
+      const fixture = JSON.parse(localStorage.getItem(SAVE_KEY));
+      fixture.chars.forEach(hero => hero.joined = true);
+      fixture.recruits.forEach(hero => { hero.joined = hero.met = hero.accepted = true; hero.q.got = hero.q.need; });
+      fixture.noteFor = null;
+      fixture.party = [4, 0];
+      fixture.chars[4].ult = 100;
+      return JSON.stringify(fixture);
+    })()`);
+    await writeFile(path.join(results,'original-save-roster.json'),roster);
+  }
   await writeFile(path.join(results,'original-baseline.json'),JSON.stringify(baseline,null,2)+'\n');
   assert.deepEqual(errors,[]);
   console.log('Original browser baseline passed', JSON.stringify(baseline));
@@ -147,7 +166,16 @@ try {
     await delay(100);
     await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'c',code:'KeyC',windowsVirtualKeyCode:67});
     await delay(700);
+    await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'e',code:'KeyE',windowsVirtualKeyCode:69});
+    await delay(70);
+    await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'e',code:'KeyE',windowsVirtualKeyCode:69});
     await capture('unity-web-crafting');
+    if (process.argv.includes('--ui')) {
+      await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'i',code:'KeyI',windowsVirtualKeyCode:73});
+      await delay(70);
+      await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'i',code:'KeyI',windowsVirtualKeyCode:73});
+      await capture('unity-web-inventory');
+    }
     assert.deepEqual(errors,[]);
     console.log('Unity Web loader finished and accepted a keyboard event without a browser exception');
     if (process.argv.includes('--touch')) {
@@ -183,6 +211,27 @@ try {
       await capture('unity-web-longbow');
       assert.deepEqual(errors,[]);
       console.log('Unity Web imported the original Ashholders v3 file');
+      if (process.argv.includes('--ui')) {
+        const imported = () => consoleLines.filter(line => line.includes('OutpostZero imported save file.')).length;
+        const priorImports = imported();
+        await rpc('DOM.setFileInputFiles',{nodeId,files:[path.join(results,'original-save-roster.json')]});
+        await until(()=>imported() > priorImports);
+        await evaluate("document.querySelector('#unity-canvas').focus()");
+        for (const [key, code] of [['i',73],['q',81],['q',81]]) {
+          await rpc('Input.dispatchKeyEvent',{type:'keyDown',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+          await delay(80);
+          await rpc('Input.dispatchKeyEvent',{type:'keyUp',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+          await delay(80);
+        }
+        await capture('unity-web-character-roster');
+        for (const [key, code] of [['c',67],['r',82]]) {
+          await rpc('Input.dispatchKeyEvent',{type:'keyDown',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+          await delay(70);
+          await rpc('Input.dispatchKeyEvent',{type:'keyUp',key,code:'Key'+key.toUpperCase(),windowsVirtualKeyCode:code});
+        }
+        await capture('unity-web-longbow-cutin');
+        assert.deepEqual(errors,[]);
+      }
     }
   } else if (!process.argv.includes('--original-only')) console.log('Unity Web player was unavailable');
 } finally {

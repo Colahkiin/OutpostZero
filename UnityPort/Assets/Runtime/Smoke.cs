@@ -54,6 +54,10 @@ namespace OutpostZero
                 Check(new[] { "crossbow_h", "turret_h", "turret2_h", "rubble1", "rubble2" }
                     .All(id => structures.TryGetValue(id, out var part) && part.rect.Length == 4), "Original structure sprite parts");
                 Check(art["portraits"].width == 1200 && art["player4"].width >= 1520 && catalog.icons.Any(icon => icon.id == "w0_0"), "Portrait and equipment assets");
+                Check(heroAtlas != null && heroFraming?.Length == 5 &&
+                    heroFraming.All(frame => frame.portrait.width > 0 && frame.splash.width > 0) &&
+                    Enumerable.Range(0, 5).All(HasHeroIllustration),
+                    "All five redesigned character illustrations and portrait crops are loaded");
                 Skill(0);
                 Check(visuals.Exists(effect => effect.kind == VisualKind.Ring), "Katana skill creates its attack ring");
                 UpdateVisuals(1);
