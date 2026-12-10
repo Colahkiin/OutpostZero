@@ -37,6 +37,7 @@ namespace OutpostZero
             stage = new GameObject("Longbow 3D render stage") { hideFlags = HideFlags.HideAndDontSave };
             stage.transform.position = V(0, 0, 50);
             material = new Material(shader);
+            material.SetTexture("_ReferenceArt", Resources.Load<Texture2D>("Gameplay/longbow"));
             stringMaterial = new Material(shader);
             image = new RenderTexture(Resolution, Resolution, 24, RenderTextureFormat.ARGB32);
             image.Create();
@@ -71,20 +72,20 @@ namespace OutpostZero
                 Oval(-.187f, .047f, -.125f, .013f, .014f, .006f, Buckle));
 
             torso = Node("Chest", hips);
+            BuildWrap(torso, "Fitted jacket", 5, Suit, new[]
+            {
+                new Vector4(-.051f,.160f,.101f,0),
+                new Vector4(.048f,.178f,.113f,0),
+                new Vector4(.104f,.153f,.102f,0),
+                new Vector4(.167f,.153f,.108f,-.004f),
+                new Vector4(.225f,.173f,.124f,-.008f),
+                new Vector4(.282f,.191f,.120f,-.009f),
+                new Vector4(.334f,.185f,.099f,0),
+                new Vector4(.374f,.146f,.078f,.004f),
+                new Vector4(.407f,.073f,.065f,.003f),
+                new Vector4(.462f,.059f,.057f,0)
+            });
             Paint(torso,
-                Oval(0, .18f, .01f, .181f, .235f, .103f, Suit),
-                Oval(0, .255f, -.019f, .208f, .162f, .112f, Plate),
-                Oval(0, .244f, -.105f, .097f, .103f, .034f, Suit),
-                Oval(-.117f, .151f, -.085f, .012f, .084f, .014f, Violet, -16),
-                Oval(.117f, .151f, -.085f, .012f, .084f, .014f, Violet, 16),
-                Beam(V(-.156f,.36f,-.086f), V(-.103f,.192f,-.122f), .025f,.016f,Strap),
-                Beam(V(.156f,.36f,-.086f), V(.103f,.192f,-.122f), .025f,.016f,Strap),
-                Beam(V(-.126f,.317f,-.128f), V(.126f,.317f,-.128f), .018f,.017f,Strap),
-                Oval(0, .317f, -.144f, .035f, .022f, .013f, Buckle),
-                Oval(0, .317f, -.156f, .024f, .011f, .004f, Dark),
-                Beam(V(-.14f,.37f,.081f), V(.14f,.126f,.098f), .032f,.018f,Strap),
-                Beam(V(.14f,.37f,.081f), V(-.14f,.126f,.098f), .032f,.018f,Strap),
-                Oval(0, .415f, 0, .064f, .074f, .065f, Dark),
                 Oval(.065f, .212f, .144f, .063f, .198f, .066f, Dark, -23),
                 Oval(.136f, .38f, .136f, .071f, .032f, .069f, Strap, -23),
                 Oval(.138f, .398f, .137f, .058f, .018f, .055f, Dark, -23),
@@ -95,33 +96,20 @@ namespace OutpostZero
 
             head = Node("Head", torso);
             head.localPosition = V(0, .563f, -.003f);
-            Paint(head,
-                Oval(0, .028f, .027f, .163f, .196f, .148f, HairShadow),
-                Oval(0, -.013f, -.047f, .128f, .145f, .114f, Skin),
-                Oval(0, -.039f, -.157f, .022f, .025f, .023f, Skin),
-                Oval(0, -.088f, -.146f, .029f, .006f, .006f, new Color(.59f,.30f,.40f)),
-                Oval(0, .096f, .001f, .158f, .134f, .151f, Linen),
-                Oval(-.12f, -.048f, -.04f, .048f, .151f, .092f, Linen, -14),
-                Oval(.128f, -.052f, -.02f, .048f, .149f, .103f, HairShadow, 14),
-                Oval(.124f, -.025f, -.069f, .042f, .163f, .081f, Linen, 16),
-                Oval(-.084f, .076f, -.114f, .045f, .107f, .041f, Linen, -32),
-                Oval(-.026f, .094f, -.134f, .034f, .102f, .034f, Linen, -24),
-                Oval(.035f, .093f, -.128f, .04f, .083f, .037f, Linen, 22),
-                Oval(.082f, .079f, -.118f, .038f, .085f, .039f, Linen, 33),
-                Oval(-.113f, .047f, -.148f, .021f, .011f, .009f, Violet, -30),
-                Oval(-.097f, -.027f, .107f, .058f, .131f, .062f, Linen, -23),
-                Oval(-.035f, -.061f, .139f, .049f, .117f, .045f, HairShadow, -16),
-                Oval(.012f, -.057f, .148f, .039f, .126f, .044f, Linen, 14),
-                Oval(.060f, -.047f, .129f, .047f, .137f, .054f, Linen, 26),
-                Oval(.105f, -.037f, .092f, .051f, .129f, .071f, HairShadow, 34),
-                Oval(.058f, -.023f, -.146f, .036f, .019f, .012f, Dark, 9),
-                Oval(-.058f, -.023f, -.146f, .036f, .019f, .012f, Dark, -9),
-                Oval(.057f, -.027f, -.154f, .029f, .015f, .01f, Color.white, 9),
-                Oval(-.057f, -.027f, -.154f, .029f, .015f, .01f, Color.white, -9),
-                Oval(.057f, -.026f, -.164f, .014f, .015f, .007f, Violet),
-                Oval(-.057f, -.026f, -.164f, .014f, .015f, .007f, Violet),
-                Oval(.055f, -.022f, -.171f, .005f, .006f, .004f, Color.white),
-                Oval(-.059f, -.022f, -.171f, .005f, .006f, .004f, Color.white));
+            BuildWrap(head, "Illustrated head", 4, HairShadow, new[]
+            {
+                new Vector4(-.165f,.012f,.013f,.013f),
+                new Vector4(-.145f,.086f,.073f,.016f),
+                new Vector4(-.111f,.122f,.117f,.016f),
+                new Vector4(-.060f,.150f,.145f,.017f),
+                new Vector4(-.007f,.158f,.154f,.014f),
+                new Vector4(.049f,.160f,.152f,.012f),
+                new Vector4(.102f,.149f,.141f,.010f),
+                new Vector4(.154f,.119f,.117f,.012f),
+                new Vector4(.191f,.079f,.082f,.015f),
+                new Vector4(.216f,.042f,.044f,.016f),
+                new Vector4(.224f,.002f,.002f,.016f)
+            });
 
             for (int i = 0; i < 2; i++)
             {
@@ -176,17 +164,16 @@ namespace OutpostZero
             var upper = Node("Upper arm " + index, model);
             var lower = Node("Forearm " + index, model);
             var hand = Node("Glove " + index, model);
-            Paint(upper,
-                Oval(0,.143f,0,.063f,.167f,.063f,Suit),
-                Oval(0,.051f,-.013f,.086f,.091f,.081f,Plate),
-                Oval(0,.064f,-.078f,.054f,.035f,.016f,Plate),
-                Oval(0,.232f,0,.066f,.024f,.066f,Strap));
-            Paint(lower,
-                Oval(0,.135f,0,.056f,.145f,.055f,Dark),
-                Oval(0,.112f,-.042f,.056f,.105f,.037f,Plate),
-                Oval(0,.23f,0,.055f,.026f,.055f,Strap),
-                Oval(0,.232f,-.052f,.024f,.014f,.012f,Buckle));
-            Paint(hand, Oval(0,0,0,.044f,.069f,.043f,Dark), Oval(0,.015f,-.036f,.032f,.029f,.012f,Plate));
+            BuildWrap(model, "Continuous sleeve " + index, 6, Suit, new[]
+            {
+                new Vector4(-.065f,.051f,.046f,0), new Vector4(0,.081f,.074f,0),
+                new Vector4(.081f,.077f,.068f,0), new Vector4(.164f,.061f,.057f,0),
+                new Vector4(.23f,.052f,.049f,0), new Vector4(.29f,.053f,.049f,0),
+                new Vector4(.35f,.054f,.051f,0), new Vector4(.405f,.053f,.050f,0),
+                new Vector4(.484f,.042f,.042f,0), new Vector4(.548f,.039f,.038f,0),
+                new Vector4(.570f,.035f,.034f,0)
+            }, upper, lower, .29f);
+            Paint(hand, Oval(0,0,0,.040f,.066f,.039f,Dark), Oval(0,.012f,-.030f,.029f,.033f,.01f,Plate));
             return new Limb(upper, lower, hand);
         }
 
@@ -195,24 +182,90 @@ namespace OutpostZero
             var upper = Node("Thigh " + index, model);
             var lower = Node("Shin " + index, model);
             var boot = Node("Boot " + index, model);
-            Paint(upper,
-                Oval(0,.19f,0,.096f,.235f,.099f,Suit),
-                Oval(0,.299f,-.074f,.072f,.114f,.032f,Plate),
-                Oval(index == 0 ? -.073f : .073f,.296f,-.039f,.021f,.123f,.018f,Violet),
-                Oval(0,.108f,0,.096f,.034f,.101f,Strap),
-                Oval(0,.108f,-.098f,.025f,.022f,.012f,Buckle));
-            Paint(lower,
-                Oval(0,.198f,0,.071f,.216f,.069f,Dark),
-                Oval(0,.086f,-.064f,.073f,.092f,.043f,Plate),
-                Oval(0,.208f,-.055f,.047f,.132f,.035f,Suit),
-                Oval(index == 0 ? -.060f : .060f,.216f,-.012f,.016f,.134f,.019f,Violet),
-                Oval(0,.359f,0,.07f,.038f,.067f,Strap),
-                Oval(0,.359f,-.066f,.024f,.020f,.012f,Buckle));
+            BuildWrap(model, "Continuous trouser leg " + index, index == 0 ? 7 : 8, Suit, new[]
+            {
+                new Vector4(-.080f,.065f,.080f,0), new Vector4(0,.106f,.103f,0),
+                new Vector4(.089f,.105f,.096f,0), new Vector4(.183f,.093f,.088f,0),
+                new Vector4(.278f,.080f,.074f,0), new Vector4(.364f,.067f,.065f,0),
+                new Vector4(.448f,.064f,.068f,0), new Vector4(.523f,.070f,.068f,0),
+                new Vector4(.607f,.068f,.065f,0), new Vector4(.692f,.058f,.055f,0),
+                new Vector4(.784f,.045f,.049f,0), new Vector4(.872f,.045f,.050f,0)
+            }, upper, lower, .448f);
             Paint(boot,
-                Oval(0,-.009f,-.042f,.073f,.073f,.138f,Dark),
-                Oval(0,.004f,-.108f,.07f,.049f,.078f,Plate),
-                Oval(0,-.053f,-.055f,.076f,.024f,.134f,Dark));
+                Oval(0,-.006f,-.045f,.068f,.070f,.132f,Dark),
+                Oval(0,.001f,-.096f,.067f,.047f,.080f,Plate),
+                Oval(0,-.046f,-.055f,.071f,.023f,.130f,Dark));
             return new Limb(upper, lower, boot);
+        }
+
+        // The bind-space UVs remain fixed as the joints flex.
+        void BuildWrap(Transform parent, string name, float style, Color color, Vector4[] rings,
+            Transform upper = null, Transform lower = null, float joint = 0)
+        {
+            const int Sides = 40;
+            var vertices = new List<Vector3>();
+            var surface = new List<Vector3>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            var weights = new List<BoneWeight>();
+            float min = rings[0].x, max = rings[^1].x;
+            for (int ringIndex = 0; ringIndex < rings.Length; ringIndex++)
+            {
+                var ring = rings[ringIndex];
+                float v = (ring.x - min) / (max - min);
+                for (int side = 0; side <= Sides; side++)
+                {
+                    float u = (float)side / Sides;
+                    float angle = u * 2 * Mathf.PI;
+                    vertices.Add(V(Mathf.Cos(angle) * ring.y, ring.x, ring.w + Mathf.Sin(angle) * ring.z));
+                    surface.Add(V(u, v, style));
+                    colors.Add(color);
+                    float weight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(joint - .10f, joint + .10f, ring.x));
+                    weights.Add(new BoneWeight { boneIndex0 = 0, boneIndex1 = 1, weight0 = 1 - weight, weight1 = weight });
+                    if (ringIndex == rings.Length - 1 || side == Sides) continue;
+                    int here = ringIndex * (Sides + 1) + side, next = here + 1, above = here + Sides + 1;
+                    triangles.Add(here); triangles.Add(above); triangles.Add(next);
+                    triangles.Add(next); triangles.Add(above); triangles.Add(above + 1);
+                }
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, surface);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            var normals = mesh.normals;
+            for (int i = 0; i < rings.Length; i++)
+            {
+                int first = i * (Sides + 1), last = first + Sides;
+                normals[first] = normals[last] = (normals[first] + normals[last]).normalized;
+            }
+            mesh.normals = normals;
+            meshes.Add(mesh);
+            Transform node = Node(name, parent);
+            if (upper == null)
+            {
+                node.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                node.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            }
+            else
+            {
+                lower.localPosition = V(0, joint, 0);
+                mesh.bindposes = new[]
+                {
+                    upper.worldToLocalMatrix * node.localToWorldMatrix,
+                    lower.worldToLocalMatrix * node.localToWorldMatrix
+                };
+                mesh.boneWeights = weights.ToArray();
+                var renderer = node.gameObject.AddComponent<SkinnedMeshRenderer>();
+                renderer.sharedMesh = mesh;
+                renderer.rootBone = model;
+                renderer.bones = new[] { upper, lower };
+                renderer.sharedMaterial = material;
+                renderer.localBounds = new Bounds(V(0,.9f,0), V(2,2.15f,2));
+                renderer.quality = SkinQuality.Bone2;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         public void Render(Vector2 heading, bool moving, bool dashing, float drawAmount, float dt)
