@@ -20,6 +20,8 @@ namespace OutpostZero
 
         GameplaySprite[] gameplaySprites;
         Material gameplaySpriteMaterial;
+        LongbowRig longbowRig;
+        Vector2 attackHeading;
         float characterAction;
         int actionHero = -1;
         bool actionMirror;
@@ -61,7 +63,34 @@ namespace OutpostZero
             SetAttackFacing(heading);
         }
 
-        void SetAttackFacing(Vector2 heading) => actionMirror = Mathf.Abs(heading.x) > .05f ? heading.x < 0 : flip;
+        void SetAttackFacing(Vector2 heading)
+        {
+            attackHeading = heading;
+            actionMirror = Mathf.Abs(heading.x) > .05f ? heading.x < 0 : flip;
+        }
+
+        void LateUpdate()
+        {
+            if (game == null || game.active != 4 ||
+                SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            if (longbowRig == null)
+            {
+                var shader = Resources.Load<Shader>("Gameplay/LongbowToon");
+                if (shader == null || !shader.isSupported) return;
+                longbowRig = new LongbowRig(shader);
+            }
+
+            bool dashing = dashTime > 0;
+            bool releasing = !dashing && actionHero == 4 && characterAction > 0;
+            bool windingUp = !dashing && attackWindup && !releasing;
+            float drawAmount = releasing ? -Mathf.Clamp01(characterAction / ActionLength * 1.5f) :
+                windingUp ? 1 - Mathf.Clamp01(attackTime / WindupLength) : 0;
+            Vector2 heading = releasing || windingUp ? attackHeading : dashing ? dashDirection : facing;
+            if (heading.sqrMagnitude < .01f) heading = facing;
+            longbowRig.Render(heading, moving || dashing, dashing, drawAmount, Time.deltaTime);
+        }
+
+        void OnDestroy() => longbowRig?.Dispose();
 
         void DrawMotionFrame(GameplaySprite sprite, Vector2 feet, int row, int column, bool mirror)
         {
@@ -84,6 +113,7 @@ namespace OutpostZero
             Texture2D sheet = sprite.texture;
             row = Mathf.Clamp(row, 0, 4);
             Vector2 feet = ScreenAt(position + Vector2.up * 85);
+            if (active && index == 4 && longbowRig?.Draw(feet, 181 * Zoom) == true) return true;
             bool attacking = active && actionHero == index && characterAction > 0 && dashTime <= 0;
             if (active && sprite.motion != null && sprite.motionRows?.Length == 5 &&
                 dashTime <= 0 && (attacking || attackWindup || moving))

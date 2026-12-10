@@ -51,6 +51,8 @@ The character artwork was generated with the built-in image tool using the origi
 
 ## Display and ultimate checks
 
+Longbow is the pilot for 3D characters. Her Unity rig uses painted mesh colors and cel shading, with two-joint arm and leg posing, a walk cycle, an aimed bow draw and a release that follows the existing projectile timing. The rig renders onto a transparent texture in the existing 2D world. If the renderer is unavailable, the player uses the sprite atlas. The other four characters still use their sprite animations. Run the Edge smoke script with `--pages --v3 --longbow-rig` to capture Longbow walking from two angles and firing.
+
 The Unity HUD scales from the actual game viewport. The Pages player expands with desktop windows, including 3840×2160 displays. Run the Edge smoke script with `--uhd` to exercise that resolution.
 
 For Sword and Shield’s **강림**, press **R** to lift off. Move with WASD or the joystick, or aim the landing marker with the mouse. Press **R** again or click the field to land. At the end of the aiming window the character lands automatically. Use `--landing` with the Pages smoke script to capture the aim marker and impact.

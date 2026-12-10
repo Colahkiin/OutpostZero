@@ -260,6 +260,23 @@ try {
       await capture('unity-web-longbow');
       assert.deepEqual(errors,[]);
       console.log('Unity Web imported the original Ashholders v3 file');
+      if (process.argv.includes('--longbow-rig')) {
+        for (const [key, name, code] of [['d','KeyD',68],['w','KeyW',87]]) {
+          await rpc('Input.dispatchKeyEvent',{type:'keyDown',key,code:name,windowsVirtualKeyCode:code});
+          await delay(170);
+          await capture('unity-web-longbow-walk-' + key);
+          await rpc('Input.dispatchKeyEvent',{type:'keyUp',key,code:name,windowsVirtualKeyCode:code});
+        }
+        await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'d',code:'KeyD',windowsVirtualKeyCode:68});
+        await delay(100);
+        await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD',windowsVirtualKeyCode:68});
+        await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'q',code:'KeyQ',windowsVirtualKeyCode:81});
+        await delay(60);
+        await capture('unity-web-longbow-release');
+        await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'q',code:'KeyQ',windowsVirtualKeyCode:81});
+        assert.deepEqual(errors,[]);
+        console.log('Unity Web exercised Longbow side and rear walking and the bow release');
+      }
       if (process.argv.includes('--ui')) {
         const imported = () => consoleLines.filter(line => line.includes('OutpostZero imported save file.')).length;
         const priorImports = imported();
