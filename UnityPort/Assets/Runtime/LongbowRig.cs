@@ -9,13 +9,15 @@ namespace OutpostZero
         const int Layer = 31;
         const int Resolution = 384;
         const float BodyHeight = 1.86f;
-        static readonly Color Suit = new(.19f, .16f, .27f);
-        static readonly Color Plate = new(.29f, .24f, .41f);
-        static readonly Color Dark = new(.095f, .08f, .14f);
-        static readonly Color Violet = new(.66f, .44f, .91f);
-        static readonly Color Linen = new(.83f, .78f, .96f);
-        static readonly Color HairShadow = new(.52f, .45f, .67f);
+        static readonly Color Suit = new(.28f, .24f, .36f);
+        static readonly Color Plate = new(.39f, .33f, .49f);
+        static readonly Color Dark = new(.16f, .14f, .22f);
+        static readonly Color Violet = new(.68f, .46f, .94f);
+        static readonly Color Linen = new(.80f, .74f, .90f);
+        static readonly Color HairShadow = new(.57f, .50f, .69f);
         static readonly Color Skin = new(1f, .81f, .76f);
+        static readonly Color Strap = new(.27f, .235f, .30f);
+        static readonly Color Buckle = new(.67f, .58f, .65f);
         readonly GameObject stage;
         readonly Camera camera;
         readonly Transform model, hips, torso, head, bow;
@@ -58,24 +60,38 @@ namespace OutpostZero
             hips = Node("Pelvis", model);
             Paint(hips,
                 Oval(0, .016f, 0, .205f, .14f, .112f, Suit),
-                Oval(0, .085f, -.006f, .199f, .047f, .115f, Dark),
-                Oval(0, .082f, -.117f, .067f, .026f, .018f, Violet),
-                Oval(.178f, -.018f, -.005f, .052f, .12f, .094f, Plate, -15),
-                Oval(-.178f, -.018f, -.005f, .052f, .12f, .094f, Plate, 15));
+                Oval(0, .085f, -.006f, .205f, .039f, .123f, Strap),
+                Oval(0, .083f, -.128f, .044f, .028f, .013f, Buckle),
+                Oval(0, .083f, -.14f, .025f, .016f, .005f, Dark),
+                Oval(.169f, .03f, -.078f, .061f, .075f, .05f, Strap, -12),
+                Oval(-.169f, .03f, -.078f, .061f, .075f, .05f, Strap, 12),
+                Oval(.174f, .055f, .081f, .062f, .067f, .051f, Strap, -12),
+                Oval(-.174f, .055f, .081f, .062f, .067f, .051f, Strap, 12),
+                Oval(.187f, .047f, -.125f, .013f, .014f, .006f, Buckle),
+                Oval(-.187f, .047f, -.125f, .013f, .014f, .006f, Buckle));
 
             torso = Node("Chest", hips);
             Paint(torso,
                 Oval(0, .18f, .01f, .181f, .235f, .103f, Suit),
                 Oval(0, .255f, -.019f, .208f, .162f, .112f, Plate),
                 Oval(0, .244f, -.105f, .097f, .103f, .034f, Suit),
-                Oval(0, .246f, -.137f, .026f, .078f, .009f, Violet),
-                Oval(-.105f, .224f, -.105f, .016f, .11f, .012f, Violet, -27),
-                Oval(.105f, .224f, -.105f, .016f, .11f, .012f, Violet, 27),
+                Oval(-.117f, .151f, -.085f, .012f, .084f, .014f, Violet, -16),
+                Oval(.117f, .151f, -.085f, .012f, .084f, .014f, Violet, 16),
+                Beam(V(-.156f,.36f,-.086f), V(-.103f,.192f,-.122f), .025f,.016f,Strap),
+                Beam(V(.156f,.36f,-.086f), V(.103f,.192f,-.122f), .025f,.016f,Strap),
+                Beam(V(-.126f,.317f,-.128f), V(.126f,.317f,-.128f), .018f,.017f,Strap),
+                Oval(0, .317f, -.144f, .035f, .022f, .013f, Buckle),
+                Oval(0, .317f, -.156f, .024f, .011f, .004f, Dark),
+                Beam(V(-.14f,.37f,.081f), V(.14f,.126f,.098f), .032f,.018f,Strap),
+                Beam(V(.14f,.37f,.081f), V(-.14f,.126f,.098f), .032f,.018f,Strap),
                 Oval(0, .415f, 0, .064f, .074f, .065f, Dark),
-                Oval(.086f, .234f, .138f, .063f, .244f, .063f, Dark, 31),
-                Oval(.159f, .41f, .135f, .065f, .041f, .065f, Plate, 31),
-                Oval(.191f, .48f, .137f, .015f, .104f, .014f, Violet, 29),
-                Oval(.145f, .476f, .16f, .015f, .092f, .014f, Linen, 24));
+                Oval(.065f, .212f, .144f, .063f, .198f, .066f, Dark, -23),
+                Oval(.136f, .38f, .136f, .071f, .032f, .069f, Strap, -23),
+                Oval(.138f, .398f, .137f, .058f, .018f, .055f, Dark, -23),
+                Oval(.143f, .466f, .112f, .012f, .097f, .011f, Violet, -19),
+                Oval(.18f, .45f, .144f, .013f, .102f, .011f, Violet, -30),
+                Oval(.166f, .474f, .167f, .011f, .11f, .011f, Violet, -25),
+                Oval(.127f, .447f, .174f, .011f, .093f, .011f, Violet, -18));
 
             head = Node("Head", torso);
             head.localPosition = V(0, .563f, -.003f);
@@ -93,6 +109,11 @@ namespace OutpostZero
                 Oval(.035f, .093f, -.128f, .04f, .083f, .037f, Linen, 22),
                 Oval(.082f, .079f, -.118f, .038f, .085f, .039f, Linen, 33),
                 Oval(-.113f, .047f, -.148f, .021f, .011f, .009f, Violet, -30),
+                Oval(-.097f, -.027f, .107f, .058f, .131f, .062f, Linen, -23),
+                Oval(-.035f, -.061f, .139f, .049f, .117f, .045f, HairShadow, -16),
+                Oval(.012f, -.057f, .148f, .039f, .126f, .044f, Linen, 14),
+                Oval(.060f, -.047f, .129f, .047f, .137f, .054f, Linen, 26),
+                Oval(.105f, -.037f, .092f, .051f, .129f, .071f, HairShadow, 34),
                 Oval(.058f, -.023f, -.146f, .036f, .019f, .012f, Dark, 9),
                 Oval(-.058f, -.023f, -.146f, .036f, .019f, .012f, Dark, -9),
                 Oval(.057f, -.027f, -.154f, .029f, .015f, .01f, Color.white, 9),
@@ -119,7 +140,11 @@ namespace OutpostZero
                 bowParts.Add(Beam(grip, riser, .032f, .038f, Plate));
                 bowParts.Add(Beam(riser, limb, .021f, .029f, Dark));
                 bowParts.Add(Beam(limb, tip, .017f, .02f, Plate));
-                bowParts.Add(Beam(V(.026f,grip.y,grip.z), V(.026f,riser.y,riser.z), .009f, .016f, Violet));
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    bowParts.Add(Beam(V(side*.026f,grip.y,grip.z), V(side*.026f,riser.y,riser.z), .009f, .015f, Violet));
+                    bowParts.Add(Beam(V(side*.017f,riser.y,riser.z), V(side*.017f,limb.y,limb.z), .006f, .012f, Buckle));
+                }
             }
             Paint(bow, bowParts.ToArray());
 
@@ -154,11 +179,13 @@ namespace OutpostZero
             Paint(upper,
                 Oval(0,.143f,0,.063f,.167f,.063f,Suit),
                 Oval(0,.051f,-.013f,.086f,.091f,.081f,Plate),
-                Oval(0,.067f,-.083f,.046f,.021f,.014f,Violet));
+                Oval(0,.064f,-.078f,.054f,.035f,.016f,Plate),
+                Oval(0,.232f,0,.066f,.024f,.066f,Strap));
             Paint(lower,
                 Oval(0,.135f,0,.056f,.145f,.055f,Dark),
                 Oval(0,.112f,-.042f,.056f,.105f,.037f,Plate),
-                Oval(0,.209f,-.044f,.053f,.019f,.037f,Violet));
+                Oval(0,.23f,0,.055f,.026f,.055f,Strap),
+                Oval(0,.232f,-.052f,.024f,.014f,.012f,Buckle));
             Paint(hand, Oval(0,0,0,.044f,.069f,.043f,Dark), Oval(0,.015f,-.036f,.032f,.029f,.012f,Plate));
             return new Limb(upper, lower, hand);
         }
@@ -170,13 +197,17 @@ namespace OutpostZero
             var boot = Node("Boot " + index, model);
             Paint(upper,
                 Oval(0,.19f,0,.096f,.235f,.099f,Suit),
-                Oval(0,.299f,-.084f,.073f,.114f,.035f,Plate),
-                Oval(.045f,.237f,-.088f,.011f,.115f,.01f,Violet));
+                Oval(0,.299f,-.074f,.072f,.114f,.032f,Plate),
+                Oval(index == 0 ? -.073f : .073f,.296f,-.039f,.021f,.123f,.018f,Violet),
+                Oval(0,.108f,0,.096f,.034f,.101f,Strap),
+                Oval(0,.108f,-.098f,.025f,.022f,.012f,Buckle));
             Paint(lower,
                 Oval(0,.198f,0,.071f,.216f,.069f,Dark),
                 Oval(0,.086f,-.064f,.073f,.092f,.043f,Plate),
-                Oval(0,.208f,-.059f,.044f,.131f,.03f,Suit),
-                Oval(0,.25f,-.083f,.012f,.085f,.012f,Violet));
+                Oval(0,.208f,-.055f,.047f,.132f,.035f,Suit),
+                Oval(index == 0 ? -.060f : .060f,.216f,-.012f,.016f,.134f,.019f,Violet),
+                Oval(0,.359f,0,.07f,.038f,.067f,Strap),
+                Oval(0,.359f,-.066f,.024f,.020f,.012f,Buckle));
             Paint(boot,
                 Oval(0,-.009f,-.042f,.073f,.073f,.138f,Dark),
                 Oval(0,.004f,-.108f,.07f,.049f,.078f,Plate),
@@ -306,9 +337,13 @@ namespace OutpostZero
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var colors = new List<Color>();
+            var surface = new List<Vector3>();
             var triangles = new List<int>();
             foreach (var shape in shapes)
             {
+                float paintType = shape.color == Linen || shape.color == HairShadow ? 1 :
+                    shape.color == Suit || shape.color == Plate ? 2 :
+                    shape.color == Strap || shape.color == Buckle ? 3 : 0;
                 int start = vertices.Count;
                 for (int ring = 0; ring <= Rings; ring++)
                 {
@@ -321,6 +356,7 @@ namespace OutpostZero
                         normals.Add(shape.orientation * V(sphere.x / shape.radii.x, sphere.y / shape.radii.y,
                             sphere.z / shape.radii.z).normalized);
                         colors.Add(shape.color);
+                        surface.Add(V((float)side / Sides, (float)ring / Rings, paintType));
                         if (ring == Rings || side == Sides) continue;
                         int here = start + ring * (Sides + 1) + side;
                         int next = here + Sides + 1;
@@ -333,6 +369,7 @@ namespace OutpostZero
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, surface);
             mesh.SetTriangles(triangles, 0);
             meshes.Add(mesh);
             bone.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;

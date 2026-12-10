@@ -51,7 +51,7 @@ The character artwork was generated with the built-in image tool using the origi
 
 ## Display and ultimate checks
 
-Longbow is the pilot for 3D characters. Her Unity rig uses painted mesh colors and cel shading, with two-joint arm and leg posing, a walk cycle, an aimed bow draw and a release that follows the existing projectile timing. The rig renders onto a transparent texture in the existing 2D world. If the renderer is unavailable, the player uses the sprite atlas. The other four characters still use their sprite animations. Run the Edge smoke script with `--pages --v3 --longbow-rig` to capture Longbow walking from two angles and firing.
+Longbow is the pilot for 3D characters. Her Unity rig uses UV-mapped paint and cel shading, with two-joint arm and leg posing, a walk cycle, an aimed bow draw and a release that follows the existing projectile timing. The paint defines hair strand groups and suit panel seams on the mesh, while the shoulder trim, side stripes, crossed back straps, and quiver give each gameplay view readable details. The rig renders onto a transparent texture in the existing 2D world. If the renderer is unavailable, the player uses the sprite atlas. The other four characters still use their sprite animations. Run the Edge smoke script with `--pages --v3 --longbow-rig` to capture Longbow walking from the front, side, and rear and firing.
 
 The Unity HUD scales from the actual game viewport. The Pages player expands with desktop windows, including 3840×2160 displays. Run the Edge smoke script with `--uhd` to exercise that resolution.
 
