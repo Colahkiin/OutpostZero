@@ -10,11 +10,11 @@ This Unity 6 project runs the game in C# on Windows and in a WebAssembly player.
 
 ## GitHub Pages
 
-The branch contains a static Unity Web build in the repository's `docs/` folder, with relative asset paths and a `.nojekyll` file. Unity's build compression is disabled so the host can serve the standard JavaScript, WebAssembly and data files without custom compression headers.
+The branch contains a static Unity Web build in the repository's `docs/` folder, with relative asset paths and a `.nojekyll` file. Unity's build compression is disabled so the host can serve the standard JavaScript, WebAssembly and data files without custom compression headers. Each Pages release gives its loader, framework, WebAssembly and data files the same content fingerprint in their filenames. This isolates cached assets between deployments. If an older tab fails to start immediately after an update, reload the page to get the current entry point.
 
 After the branch is approved and pushed, set the fork's **Settings → Pages** source to **Deploy from a branch**, choose `unity-port` and `/docs`, and save. GitHub should report the deployed URL as `https://colahkiin.github.io/OutpostZero/`. Use the URL shown in Pages to verify the deployment. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-To refresh the site, run **Outpost Zero → Build Web** and then run `node UnityPort/Tools/stage-pages.mjs` from the repository root. From the repository root, run `node UnityPort/Tools/browser-smoke.mjs --pages` to serve and exercise the packaged files at `/OutpostZero/` in a fresh Edge profile. Set `OUTPOST_EDGE` to override the Edge path.
+To refresh the site, run **Outpost Zero → Build Web** and then run `node UnityPort/Tools/stage-pages.mjs` from the repository root. From the repository root, run `node UnityPort/Tools/browser-smoke.mjs --pages` to serve and exercise the packaged files at `/OutpostZero/` in a fresh Edge profile. Add `--v3 --reload` to check importing and reopening a save. Set `OUTPOST_EDGE` to override the Edge path.
 
 ## Saves
 

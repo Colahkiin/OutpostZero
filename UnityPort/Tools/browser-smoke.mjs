@@ -65,8 +65,10 @@ try {
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
     if (message.method === 'Runtime.consoleAPICalled')
       consoleLines.push(message.params.args.map(arg => arg.value ?? arg.description).join(' '));
-    if (message.method === 'Page.javascriptDialogOpening' && (process.argv.includes('--v3') || process.argv.includes('--landing')))
+    if (message.method === 'Page.javascriptDialogOpening') {
+      if (message.params.type === 'alert') errors.push(message.params.message);
       void rpc('Page.handleJavaScriptDialog',{accept:message.params.type==='confirm'});
+    }
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error')
       errors.push(message.params.args.map(arg => arg.value ?? arg.description).join(' '));
   });
@@ -292,6 +294,15 @@ try {
         await capture('unity-web-longbow-cutin');
         assert.deepEqual(errors,[]);
       }
+    }
+    if (process.argv.includes('--reload')) {
+      await rpc('Page.navigate',{url:base+sitePath+'?reload-check'});
+      await until(()=>evaluate(`document.querySelector('#unity-canvas')?.width > 0 &&
+        document.querySelector('#unity-loading-container')?.style.display === 'none'`),120000);
+      await delay(4500);
+      assert.deepEqual(errors,[]);
+      await capture('unity-web-reload');
+      console.log('Unity Web restarted with an existing browser save');
     }
   } else if (!process.argv.includes('--original-only')) console.log('Unity Web player was unavailable');
 } finally {
