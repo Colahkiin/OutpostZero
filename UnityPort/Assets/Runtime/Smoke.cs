@@ -102,6 +102,14 @@ namespace OutpostZero
                     Enumerable.Range(0, 5).All(i => sprite.cuts[i + 1] > sprite.cuts[i] &&
                         sprite.tops[i] >= 0 && sprite.bottoms[i] > sprite.tops[i] && sprite.bottoms[i] <= sprite.texture.height)),
                     "Five redesigned directional gameplay sprite sheets load with valid atlas rectangles");
+                Check(gameplaySprites.All(sprite => sprite.motion != null && sprite.motionRows?.Length == 5 &&
+                    sprite.motionRows[0] >= 0 && sprite.motionRows[^1] <= sprite.motion.height &&
+                    Enumerable.Range(0, 4).All(i => sprite.motionRows[i + 1] > sprite.motionRows[i])),
+                    "All five walk and attack sheets load with valid row bounds");
+                Check(Enumerable.Range(0, 5).Select(i => WalkFrame((i + .5f) / WalkFramesPerSecond))
+                    .SequenceEqual(new[] { 0, 1, 2, 3, 0 }), "The walk animation loops through four distinct frames");
+                Check(AttackFrame(0, ActionLength) == 1 && AttackFrame(4, ActionLength) == 2 &&
+                    AttackFrame(0, 0) == 3 && AttackFrame(4, 0) == 3, "Attacks start at contact or release and recover");
                 Check(Resources.Load<Shader>("Gameplay/GameplaySprite") != null, "Continuous sprite animation shader is available");
 
                 ResetWorld();

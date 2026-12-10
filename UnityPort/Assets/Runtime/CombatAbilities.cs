@@ -134,7 +134,7 @@ namespace OutpostZero
                 else Dash(hero);
                 AddGauge(15);
             }
-            CharacterAction();
+            if (slot == 0 && hero != 1) CharacterAction(facing);
             Notice(Hero.skills[slot]);
         }
 

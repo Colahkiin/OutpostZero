@@ -2,6 +2,7 @@
   "heroes": [
     {
       "sheet": "katana",
+      "motionRows": [0, 311, 622, 940, 1247],
       "hip": 0.66,
       "cuts": [
         0,
@@ -28,6 +29,7 @@
     },
     {
       "sheet": "revolvers",
+      "motionRows": [0, 310, 622, 939, 1248],
       "hip": 0.67,
       "cuts": [
         0,
@@ -54,6 +56,7 @@
     },
     {
       "sheet": "shield",
+      "motionRows": [0, 312, 616, 940, 1245],
       "hip": 0.65,
       "cuts": [
         0,
@@ -80,6 +83,7 @@
     },
     {
       "sheet": "mechanic",
+      "motionRows": [0, 310, 619, 937, 1254],
       "hip": 0.63,
       "cuts": [
         0,
@@ -106,6 +110,7 @@
     },
     {
       "sheet": "longbow",
+      "motionRows": [0, 309, 621, 937, 1254],
       "hip": 0.64,
       "cuts": [
         0,

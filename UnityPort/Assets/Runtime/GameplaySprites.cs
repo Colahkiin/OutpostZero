@@ -13,13 +13,31 @@ namespace OutpostZero
             public int[] cuts;
             public int[] tops;
             public int[] bottoms;
+            public int[] motionRows;
             [NonSerialized] public Texture2D texture;
+            [NonSerialized] public Texture2D motion;
         }
 
         GameplaySprite[] gameplaySprites;
         Material gameplaySpriteMaterial;
         float characterAction;
+        int actionHero = -1;
+        bool actionMirror;
+        bool attackWindup;
         const float ActionLength = .24f;
+        const float WindupLength = .12f;
+        const int MotionColumns = 4;
+        const float WalkFramesPerSecond = 9;
+
+        static int WalkFrame(float elapsed) => Mathf.FloorToInt(elapsed * WalkFramesPerSecond) % MotionColumns;
+
+        static int AttackFrame(int hero, float remaining)
+        {
+            // Damage and projectiles happen immediately, so start on contact or release.
+            int contact = hero == 2 || hero == 4 ? 2 : 1;
+            float progress = 1 - Mathf.Clamp01(remaining / ActionLength);
+            return Mathf.Min(MotionColumns - 1, contact + Mathf.FloorToInt(progress * (MotionColumns - contact)));
+        }
 
         void LoadGameplaySprites()
         {
@@ -27,13 +45,37 @@ namespace OutpostZero
             if (data == null) return;
             gameplaySprites = JsonUtility.FromJson<GameplaySpriteCatalog>(data.text).heroes;
             foreach (var hero in gameplaySprites)
+            {
                 hero.texture = Resources.Load<Texture2D>("Gameplay/" + hero.sheet);
+                hero.motion = Resources.Load<Texture2D>("Gameplay/Animation/" + hero.sheet);
+            }
             var shader = Resources.Load<Shader>("Gameplay/GameplaySprite");
             if (shader != null && shader.isSupported)
                 gameplaySpriteMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
         }
 
-        void CharacterAction() => characterAction = ActionLength;
+        void CharacterAction(Vector2 heading)
+        {
+            characterAction = ActionLength;
+            actionHero = game.active;
+            SetAttackFacing(heading);
+        }
+
+        void SetAttackFacing(Vector2 heading) => actionMirror = Mathf.Abs(heading.x) > .05f ? heading.x < 0 : flip;
+
+        void DrawMotionFrame(GameplaySprite sprite, Vector2 feet, int row, int column, bool mirror)
+        {
+            var sheet = sprite.motion;
+            int top = sprite.motionRows[row], bottom = sprite.motionRows[row + 1];
+            float cellWidth = (float)sheet.width / MotionColumns;
+            float scale = 181 * Zoom * 3 / (sprite.motionRows[3] - sprite.motionRows[0]);
+            float height = (bottom - top) * scale, width = cellWidth * scale;
+            var body = new Rect(feet.x - width / 2, feet.y - height, width, height);
+            float uvWidth = 1f / MotionColumns;
+            var crop = new Rect((column + (mirror ? 1 : 0)) * uvWidth, 1 - (float)bottom / sheet.height,
+                mirror ? -uvWidth : uvWidth, (float)(bottom - top) / sheet.height);
+            GUI.DrawTextureWithTexCoords(body, sheet, crop, true);
+        }
 
         bool DrawGameplaySprite(int index, Vector2 position, int row, bool mirror, bool active)
         {
@@ -41,16 +83,31 @@ namespace OutpostZero
             var sprite = gameplaySprites[index];
             Texture2D sheet = sprite.texture;
             row = Mathf.Clamp(row, 0, 4);
+            Vector2 feet = ScreenAt(position + Vector2.up * 85);
+            bool attacking = active && actionHero == index && characterAction > 0 && dashTime <= 0;
+            if (active && sprite.motion != null && sprite.motionRows?.Length == 5 &&
+                dashTime <= 0 && (attacking || attackWindup || moving))
+            {
+                if (attacking)
+                    DrawMotionFrame(sprite, feet, 3, AttackFrame(index, characterAction), actionMirror);
+                else if (attackWindup)
+                    DrawMotionFrame(sprite, feet, 3, (index == 2 || index == 4) && attackTime <= WindupLength / 2 ? 1 : 0, actionMirror);
+                else
+                {
+                    int walkRow = row < 2 ? 0 : row == 2 ? 1 : 2;
+                    DrawMotionFrame(sprite, feet, walkRow, WalkFrame(animationTime), mirror);
+                }
+                return true;
+            }
             float sourceX = sprite.cuts[row], sourceY = sprite.tops[row];
             float width = sprite.cuts[row + 1] - sourceX, height = sprite.bottoms[row] - sourceY;
             float phase = active && moving ? animationTime * 22 : 0;
-            float action = active ? Mathf.Sin(Mathf.Clamp01(characterAction / ActionLength) * Mathf.PI) : 0;
+            float action = attacking ? Mathf.Sin(Mathf.Clamp01(characterAction / ActionLength) * Mathf.PI) : 0;
             float dash = active && dashTime > 0 ? 1 : 0;
             float idle = active && !moving ? Mathf.Sin(Time.time * 2.8f) : 0;
             float run = active && moving ? 1 : 0;
             float displayHeight = 181 * Zoom;
             float displayWidth = displayHeight * width / height;
-            Vector2 feet = ScreenAt(position + Vector2.up * 85);
             float bob = Zoom * (run * (2 - Mathf.Cos(phase * 2) * 2) + dash * 4 + action * 4);
             Vector2 anchor = new(feet.x, feet.y - bob);
 

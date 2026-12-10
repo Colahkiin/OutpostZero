@@ -469,8 +469,10 @@ namespace OutpostZero
 
         void AutoAttack()
         {
-            if (attackTime > 0 || dashTime > 0 || InDescent || reloadTimers[game.active] > 0) return;
-            if (Hero.mag > 0 && Active.magazine <= 0) ReloadNow();
+            attackWindup = false;
+            if (attackTime > WindupLength || dashTime > 0 || InDescent || reloadTimers[game.active] > 0) return;
+            if (attackTime > 0 && characterAction > 0 && actionHero == game.active) return;
+            if (attackTime <= 0 && Hero.mag > 0 && Active.magazine <= 0) ReloadNow();
             bool berserk = game.active == 0 && buffTime > 0;
             float reach = Hero.mag > 0 || Hero.bow ? AttackRange : (30 + AttackRange) * (berserk ? 1.5f : 1);
             float arc = game.active == 0 ? 90 : game.active == 2 ? 60 : game.active == 3 ? 9 : rapidFire ? 30 : 0;
@@ -479,12 +481,18 @@ namespace OutpostZero
                 Vector2.Dot((t.pos - Position).normalized, facing) >= searchDot)
                 .OrderBy(t => t.node != null).ThenBy(t => (t.pos - Position).sqrMagnitude).FirstOrDefault();
             if (target == null) return;
+            float angle = Mathf.Clamp(Vector2.SignedAngle(facing, target.pos - Position), -60, 60);
+            Vector2 aim = Rotate(facing, angle);
+            if (attackTime > 0)
+            {
+                attackWindup = true;
+                SetAttackFacing(aim);
+                return;
+            }
             float speed = (1 + Active.Passive("spd") * .04f) * (cheerTime > 0 && cheerHero == 1 ? 1.3f : 1);
             float damage = Damage;
             attackTime = Hero.attackInterval / speed;
-            CharacterAction();
-            float angle = Mathf.Clamp(Vector2.SignedAngle(facing, target.pos - Position), -60, 60);
-            Vector2 aim = Rotate(facing, angle);
+            CharacterAction(aim);
             if (Hero.mag > 0)
             {
                 if (rapidFire)
