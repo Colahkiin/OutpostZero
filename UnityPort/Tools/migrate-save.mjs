@@ -8,7 +8,7 @@ if (!input || !output) {
 }
 const catalog = JSON.parse(readFileSync(new URL('../Assets/Resources/Original/catalog.json',import.meta.url),'utf8'));
 const source = JSON.parse(readFileSync(input,'utf8'));
-assert.ok(source.ver === 2 && Number.isInteger(source.seed), 'Expected an OutpostZero browser version 2 export');
+assert.ok(source.ver === 2 && Number.isInteger(source.seed), 'Expected an OutpostZero browser version 2 export. Import Ashholders v3 directly in Unity.');
 const items = new Set(catalog.items.map(item => item.id));
 const validBuildings = new Set(catalog.buildings.map(item => item.id));
 const legacy = {wood:'wood1', cu:'cu1', fe:'fe1', steel:'steel1'};
@@ -48,7 +48,7 @@ const save = {
   savedAt:integer(source.time,Date.now()), position:position({x:source.px,y:source.py}),
   portal:activePortal ? position(activePortal.a) : {x:0,y:0},
   portalUses:activePortal ? 1 : 0,
-  characters:catalog.characters.map((hero,index)=>{
+  characters:catalog.characters.slice(0,4).map((hero,index)=>{
     const char = source.chars?.[index] || {};
     const allowed = new Set(catalog.upgrades.filter(u=>u.only === -1 || u.only === index).map(u=>u.k));
     return {

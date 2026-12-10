@@ -9,7 +9,7 @@ namespace OutpostZero
     {
         readonly Dictionary<string, Texture2D> art = new();
         GUIStyle text, title, button, field, box;
-        readonly Dictionary<string, Art> structures = new();
+        readonly Dictionary<string, Art> structures = new(), effectArt = new();
         Color cream = new(.91f, .93f, .88f), dark = new(.07f, .10f, .09f, .96f);
         bool confirmReset, showCode;
         Vector2? joystick;
@@ -29,6 +29,7 @@ namespace OutpostZero
         {
             foreach (var texture in Resources.LoadAll<Texture2D>("Original")) art.Add(texture.name, texture);
             foreach (var part in catalog.structureArt) structures.Add(part.id, part);
+            foreach (var effect in catalog.effects) effectArt.Add(effect.id, effect);
         }
 
         void Styles()
@@ -129,6 +130,16 @@ namespace OutpostZero
             }
             drawables.Add((0, () => DrawHub(Vector2.zero)));
             foreach (var waypoint in game.waypoints) drawables.Add((waypoint.y, () => DrawHub(waypoint)));
+            foreach (var candidate in game.companions)
+            {
+                if (candidate.joined || (candidate.position - CameraPosition).sqrMagnitude > 2200 * 2200) continue;
+                drawables.Add((candidate.position.y, () =>
+                {
+                    DrawCharacter(candidate.hero, candidate.position, 0, 0, false);
+                    Vector2 p = ScreenAt(candidate.position + new Vector2(-45, -120));
+                    GUI.Label(new Rect(p.x, p.y, 160, 24), candidate.met ? catalog.characters[candidate.hero].n : "???", text);
+                }));
+            }
             drawables.Add((Position.y, DrawHero));
             foreach (var entry in drawables.OrderBy(entry => entry.depth)) entry.paint();
 
@@ -147,8 +158,18 @@ namespace OutpostZero
                 var point = ScreenAt(shot.pos);
                 float r = Mathf.Max(3, shot.radius * Zoom);
                 var color = shot.hostile ? Flame : shot.radius > 12 ? Steel : new Color(1, .86f, .46f);
-                Line(point - shot.direction * r * 3.5f, point + shot.direction * r, r * 1.3f, color);
+                if (shot.arrow)
+                    DrawEffectFrame(shot.drag ? "arrow_big" : "arrow", shot.pos, shot.drag ? 180 : 90, Time.time * 12 % 4,
+                        Vector2.SignedAngle(Vector2.right, shot.direction));
+                else Line(point - shot.direction * r * 3.5f, point + shot.direction * r, r * 1.3f, color);
             }
+            foreach (var cloud in smokes)
+                DrawEffectFrame("smoke", cloud.point, cloud.radius * 2.2f, (4 - cloud.duration) * 12 % 8,
+                    opacity: Mathf.Min(1, cloud.duration));
+            foreach (var zombie in zombies)
+                if (zombie.hp > 0 && zombie.bound > 0)
+                    DrawEffectFrame("bind", zombie.pos + Vector2.up * zombie.radius, zombie.radius * 5, Time.time * 12 % 8,
+                        opacity: Mathf.Min(1, zombie.bound * 3), heightScale: .45f);
             DrawVisuals();
             if (cutinTime > 0 && art.TryGetValue("cutin" + cutinHero, out var cutin))
             {
@@ -220,9 +241,8 @@ namespace OutpostZero
         void DrawHero()
         {
             int i = game.active;
-            int width = i == 0 ? 128 : i == 1 ? 130 : i == 2 ? 105 : 120;
-            int height = i == 2 ? 143 : 140;
-            int frame = moving ? Mathf.FloorToInt(animationTime * (i == 2 ? 10 : 12)) % 8 : 0;
+            int height = Hero.frameHeight;
+            int frame = moving ? Mathf.FloorToInt(animationTime * Hero.fps) % Hero.frames : 0;
             var previous = GUI.color;
             if (invulnerable > 0 && Mathf.FloorToInt(Time.time * 12) % 2 == 0) GUI.color = new Color(1,1,1,.55f);
             float lift = aerial > 0 ? Mathf.Min(1, (3 - aerial) / .30f) * 300 : 0;
@@ -233,7 +253,7 @@ namespace OutpostZero
                 WorldSprite("cutin2", Position + Vector2.down * lift, new[] { 0, 0, airborne.width, airborne.height },
                     height * 1.3f * airborne.width / airborne.height, height * 1.3f, 86, flip);
             }
-            else WorldSprite("player" + i, Position, new[] { frame * width, direction * height, width, height }, width * 1.3f, height * 1.3f, 86, flip);
+            else DrawCharacter(i, Position, frame, direction, flip);
             GUI.color = previous;
             if (blessing > 0 || buffTime > 0 && i == 0)
                 Curve(Position + new Vector2(0, 65), 64, 0, 360, 4,
@@ -241,6 +261,14 @@ namespace OutpostZero
             if (i == 2 && invulnerable > .35f)
                 Curve(Position + new Vector2(0, -10), 70 * RangeFactor, 0, 360, 5, new Color(.61f,.86f,1,.82f), 1.43f);
             WorldBar(Position, -112 - lift, Active.hp / MaxHp(i), new Color(.36f,.82f,.44f));
+        }
+
+        void DrawCharacter(int index, Vector2 position, int frame, int row, bool mirror)
+        {
+            var hero = catalog.characters[index];
+            int width = hero.frameWidth, height = hero.frameHeight;
+            WorldSprite("player" + index, position, new[] { frame * width, row * height, width, height },
+                width * 1.3f, height * 1.3f, 86, mirror);
         }
 
         void WorldBar(Vector2 at, float height, float fraction, Color color)
@@ -261,6 +289,7 @@ namespace OutpostZero
             GUI.matrix = Matrix4x4.Scale(new Vector3(UiScale, UiScale, 1));
             float w = Screen.width / UiScale, h = Screen.height / UiScale;
             if (panel == null) DrawHud(w, h);
+            else if (panel == DialoguePanel) DrawCompanionDialogue(w, h);
             else DrawPanel(w, h);
             if (Time.unscaledTime < noticeTime)
             {
@@ -286,6 +315,7 @@ namespace OutpostZero
                     Sprite("portraits", new Rect(21, top + 2, 29, 30), new[] { index * 240 + 30, 0, 180, 196 });
             }
             GUI.Label(new Rect(20, 91, 221, 27), $"{catalog.regions[TierAt(Position) - 1].n}  ·  {RegionAt(Position)}지역", text);
+            DrawRecruitTracker();
             float y = h - 57;
             string[] keys = { "Q", "E", "Shift", "R" };
             float skillWidth = Mathf.Min(114, (w - 14) / 4);
@@ -344,7 +374,7 @@ namespace OutpostZero
 
         void Toggle(string next)
         {
-            if (panel != "강화 선택") Open(panel == next ? null : next);
+            if (panel != "강화 선택" && panel != DialoguePanel) Open(panel == next ? null : next);
         }
 
         bool Button(string label, bool enabled = true, params GUILayoutOption[] options)
@@ -493,9 +523,9 @@ namespace OutpostZero
                 {
                     GUILayout.BeginHorizontal();
                     Row($"{material.n} {material.g}");
-                    if (Button($"무기   {CostLabel(material.cost)}", InHub && CanPay(material.cost)))
+                    if (Button($"무기   {CostLabel(material.cost)}", InHub && character.joined && CanPay(material.cost)))
                     { Pay(material.cost); character.weapon = Array.IndexOf(catalog.materials, material); }
-                    if (Button($"방어구   {CostLabel(material.acost)}", InHub && CanPay(material.acost)))
+                    if (Button($"방어구   {CostLabel(material.acost)}", InHub && character.joined && CanPay(material.acost)))
                     { Pay(material.acost); character.armor = Array.IndexOf(catalog.materials, material); }
                     GUILayout.EndHorizontal();
                 }
@@ -529,10 +559,13 @@ namespace OutpostZero
             if (ch.armor >= 0) ItemIcon($"a{ch.armor / 3}");
             Row(ch.armor >= 0 ? $"방어구  {catalog.materials[ch.armor].an} {catalog.materials[ch.armor].g}" : "방어구 없음");
             GUILayout.EndHorizontal();
+            if (!ch.joined) { Row("아직 영입하지 않은 동료예요"); return; }
             if (Button("장비 제작", InHub)) { craftCategory = "장비"; Open("제작"); }
+            if (game.party.Length == 1 && Button("출전 2에 배치", InHub && game.party[0] != inspected))
+                game.party = new[] { game.party[0], inspected };
             for (int slot = 0; slot < game.party.Length; slot++)
             {
-                int other = game.party[1 - slot];
+                int other = game.party.Length > 1 ? game.party[1 - slot] : -1;
                 if (Button($"출전 {slot + 1}  ·  {catalog.characters[game.party[slot]].n}", InHub && inspected != other && inspected != game.party[slot]))
                 {
                     if (game.active == game.party[slot]) game.active = inspected;

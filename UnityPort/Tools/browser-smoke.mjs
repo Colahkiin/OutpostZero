@@ -53,7 +53,7 @@ try {
   const tabs = await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
   ws = new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);
   await new Promise((resolve,reject) => { ws.addEventListener('open',resolve,{once:true}); ws.addEventListener('error',reject,{once:true}); });
-  const pending = new Map(), errors = [];
+  const pending = new Map(), errors = [], consoleLines = [];
   let sequence = 0;
   ws.addEventListener('message', event => {
     const message = JSON.parse(event.data);
@@ -63,6 +63,10 @@ try {
       message.error ? callback.reject(message.error) : callback.resolve(message.result);
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
+    if (message.method === 'Runtime.consoleAPICalled')
+      consoleLines.push(message.params.args.map(arg => arg.value ?? arg.description).join(' '));
+    if (message.method === 'Page.javascriptDialogOpening' && process.argv.includes('--v3'))
+      void rpc('Page.handleJavaScriptDialog',{accept:message.params.type==='confirm'});
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error')
       errors.push(message.params.args.map(arg => arg.value ?? arg.description).join(' '));
   });
@@ -88,7 +92,10 @@ try {
   await until(()=>evaluate('typeof G !== "undefined" && G && cv.width > 0'));
   const baseline = await evaluate(`(() => {
     closeModals();
+    const originalRandom = Math.random;
+    Math.random = () => .95;
     G = newGame();
+    Math.random = originalRandom;
     updateChunks();
     const start = [G.px, G.py], wallCount = G.blds.length;
     G.seed = 12345;
@@ -98,23 +105,30 @@ try {
     keys.d = false;
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'c',bubbles:true}));
     const opened = document.getElementById('m-craft').classList.contains('on');
+    G.recruits[0].met = G.recruits[0].accepted = true;
+    G.recruits[0].q.got = 7;
+    G.noteFor = 1;
+    G.storage.wood = 215;
+    G.chars[4].up.snipe = 1;
     save(true);
     const stored = JSON.parse(localStorage.getItem(SAVE_KEY));
     return {start, wallCount, resourceSample, position:[G.px, G.py], opened, savedVersion:stored.ver,
-      party:G.party, health:G.chars.map(c=>c.hp), regions:NREG, recipes:RECIPES.length};
+      party:G.party, health:G.chars.map(c=>c.hp), regions:NREG, regionSize:REGION, recruits:G.recruits.length, recipes:RECIPES.length};
   })()`);
   assert.deepEqual(baseline.start,[0,160]);
-  assert.deepEqual(baseline.party,[0,1]);
+  assert.deepEqual(baseline.party,[4]);
+  assert.equal(baseline.regionSize,9000);
+  assert.equal(baseline.recruits,4);
   assert.equal(baseline.wallCount,51);
   assert.ok(baseline.position[0] > 0);
   assert.ok(baseline.opened);
-  assert.equal(baseline.savedVersion,2);
+  assert.equal(baseline.savedVersion,3);
   await capture('original-browser');
-  await writeFile(path.join(results,'original-save-v2.json'),await evaluate('localStorage.getItem(SAVE_KEY)'));
+  await writeFile(path.join(results,'original-save-v3.json'),await evaluate('localStorage.getItem(SAVE_KEY)'));
   await writeFile(path.join(results,'original-baseline.json'),JSON.stringify(baseline,null,2)+'\n');
   assert.deepEqual(errors,[]);
   console.log('Original browser baseline passed', JSON.stringify(baseline));
-  if (existsSync(path.join(webRoot,'index.html'))) {
+  if (!process.argv.includes('--original-only') && existsSync(path.join(webRoot,'index.html'))) {
     await rpc('Page.navigate',{url:base+sitePath});
     await until(()=>evaluate(`document.querySelector('#unity-canvas')?.width > 0 &&
       document.querySelector('#unity-loading-container')?.style.display === 'none'`),120000);
@@ -153,7 +167,24 @@ try {
       assert.deepEqual(errors,[]);
       console.log('Unity Web loaded in landscape touch emulation without a browser exception');
     }
-  } else console.log('Unity Web player was unavailable');
+    if (process.argv.includes('--v3')) {
+      await rpc('DOM.enable');
+      const {root} = await rpc('DOM.getDocument');
+      const {nodeId} = await rpc('DOM.querySelector',{nodeId:root.nodeId,selector:'#outpost-save-file'});
+      assert.ok(nodeId, 'Browser save file input exists');
+      await rpc('DOM.setFileInputFiles',{nodeId,files:[path.join(results,'original-save-v3.json')]});
+      await until(()=>consoleLines.some(line=>line.includes('OutpostZero imported save file.')));
+      await delay(350);
+      await capture('unity-web-v3');
+      await evaluate("document.querySelector('#unity-canvas').focus()");
+      await rpc('Input.dispatchKeyEvent',{type:'keyDown',key:'e',code:'KeyE',windowsVirtualKeyCode:69});
+      await delay(100);
+      await rpc('Input.dispatchKeyEvent',{type:'keyUp',key:'e',code:'KeyE',windowsVirtualKeyCode:69});
+      await capture('unity-web-longbow');
+      assert.deepEqual(errors,[]);
+      console.log('Unity Web imported the original Ashholders v3 file');
+    }
+  } else if (!process.argv.includes('--original-only')) console.log('Unity Web player was unavailable');
 } finally {
   ws?.close();
   browser?.kill();

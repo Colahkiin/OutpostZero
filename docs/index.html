@@ -25,7 +25,7 @@
       <div id="unity-footer">
         <div id="unity-logo-title-footer"></div>
         <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">OutpostZero</div>
+        <div id="unity-build-title">OutpostZero</div><button type="button" id="outpost-import" disabled>저장 파일 불러오기</button><input id="outpost-save-file" type="file" accept=".json,application/json" hidden>
       </div>
     </div>
     <script>
@@ -135,6 +135,23 @@
             loadingContainer.style.display = "none";
           }
         }).then((unityInstance) => {
+  const input = document.getElementById('outpost-save-file');
+  const importButton = document.getElementById('outpost-import');
+  importButton.disabled = false;
+  importButton.onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    if (!window.confirm('저장을 불러오면 현재 진행이 덮어써져요. 계속할까요?')) return;
+    try {
+      unityInstance.SendMessage('OutpostZero', 'ImportSaveFile', await file.text());
+      canvas.focus();
+    } catch {
+      window.alert('저장 파일을 읽지 못했어요');
+    }
+  };
+
                 document.querySelector("#unity-fullscreen-button").onclick = () => {
                   unityInstance.SetFullscreen(1);
                 };

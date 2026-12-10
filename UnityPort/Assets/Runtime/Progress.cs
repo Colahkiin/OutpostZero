@@ -59,6 +59,7 @@ namespace OutpostZero
     internal sealed class Character
     {
         public float hp, ult, gauge;
+        public bool joined;
         public int level = 1, experience, weapon, armor = -1, magazine, pending;
         public List<Stack> passives = new();
         public float[] cooldown = new float[3];
@@ -87,25 +88,29 @@ namespace OutpostZero
     [Serializable]
     internal sealed class Progress
     {
-        public int version = 1, seed, active, bagExpansion, bandages, scrolls;
+        public int version = 2, seed, active, starter, bagExpansion, bandages, scrolls, noteFor = -1;
         public long savedAt;
         public string difficulty = "half";
         public Vector2 position = new(0, 160), portal;
         public int portalUses;
-        public int[] party = { 0, 1 };
+        public int[] party;
         public Character[] characters;
         public Stock bag = new(), storage = new();
         public List<Structure> buildings = new();
         public List<Vector2> waypoints = new();
+        public List<Companion> companions = new();
         public List<Depletion> depleted = new();
 
-        public static Progress New(Catalog catalog)
+        public static Progress New(Catalog catalog, int starter = -1)
         {
+            if (starter < 0) starter = UnityEngine.Random.Range(0, catalog.characters.Length);
             var progress = new Progress
             {
                 seed = UnityEngine.Random.Range(1, 1000000000),
-                characters = catalog.characters.Select(c => new Character { hp = c.hp, magazine = c.mag }).ToArray()
+                starter = starter, active = starter, party = new[] { starter },
+                characters = catalog.characters.Select((c, i) => new Character { hp = c.hp, magazine = c.mag, joined = i == starter }).ToArray()
             };
+            progress.companions = Companion.Generate(catalog.characters.Length, starter, progress.seed, catalog.regionSize);
             int walls = Mathf.RoundToInt(2 * Mathf.PI * 520 / 64);
             for (int i = 0; i < walls; ++i)
             {

@@ -7,6 +7,7 @@ namespace OutpostZero
     [Serializable]
     internal sealed class Catalog
     {
+        public float regionSize;
         public Named[] items;
         public Node[] nodes;
         public Enemy[] enemies;
@@ -17,7 +18,7 @@ namespace OutpostZero
         public MaterialTier[] materials;
         public Upgrade[] upgrades;
         public Cost[] bagCosts;
-        public Art[] icons, structureArt;
+        public Art[] icons, structureArt, effects;
         public int[] coreArt;
         public string NameOf(string id) => items.FirstOrDefault(item => item.id == id)?.n ?? id;
     }
@@ -30,7 +31,8 @@ namespace OutpostZero
     [Serializable] internal sealed class Enemy : Named { public float hp, spd, dmg, r, armor; public Shot shot; public int[] art; }
     [Serializable] internal sealed class Shot { public float range, every, r, speed; }
     [Serializable] internal sealed class Region { public string n; public Amount[] nodes, enemies; }
-    [Serializable] internal sealed class Hero : Named { public float hp, dmg, range, reload; public int mag; public string[] skills; public float[] cooldowns; }
+    [Serializable] internal sealed class Hero : Named { public float hp, dmg, range, reload, attackInterval, crit; public int mag, frameWidth, frameHeight, frames, fps; public bool bow; public Dialogue dialogue; public string[] skills; public float[] cooldowns; }
+    [Serializable] internal sealed class Dialogue { public string[] meet, join, wait; }
     [Serializable] internal sealed class Recipe : Named { public string cat, build, note; public bool furnace, refinery; public Amount[] cost, outItems; }
     [Serializable] internal sealed class Cost { public Amount[] cost; }
     [Serializable] internal sealed class Building : Named { public float r, hp, range, rate, dmg, width; public bool wall; public string prod; public int[] art; public Cost[] upgrades; }

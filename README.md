@@ -1,13 +1,13 @@
 # OutpostZero
 
-This fork hosts a native Unity C# port of an earlier OutpostZero build, originally created by [worrydorry](https://github.com/worrydorry/OutpostZero). The upstream HTML game is now titled **Ashholders**.
+This fork hosts a native Unity C# port of OutpostZero, originally created by [worrydorry](https://github.com/worrydorry/OutpostZero). The upstream HTML game is now titled **Ashholders**.
 
 ## Play
 
 - [Play the Unity port in your browser](https://colahkiin.github.io/OutpostZero/)
 - [Play the current upstream HTML game](https://worrydorry.github.io/Ashholders/)
 
-The Unity port is playable and still in development. It predates the current upstream companion recruitment and save format changes. Equipment options, free storage, and some combat, portal, and UI behavior also differ.
+The Unity port is playable and still in development. It includes the longbow, companion recruitment, expanded regions, and Ashholders v3 save import. Equipment options, free storage, and some combat, portal, and UI behavior also differ.
 
 ## Development
 

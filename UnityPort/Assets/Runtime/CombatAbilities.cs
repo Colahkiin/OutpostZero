@@ -14,7 +14,21 @@ namespace OutpostZero
         float blessing, stealth, aerial, spin, spinTick, cheerTime, ghostTime, cutinTime;
         int cheerHero = -1, cutinHero;
         bool rapidFire;
-        readonly float[] reloadTimers = new float[4];
+        float[] reloadTimers;
+        readonly List<SmokeCloud> smokes = new();
+
+        sealed class SmokeCloud
+        {
+            public Vector2 point;
+            public float radius, duration = 4;
+        }
+
+        void FireBow(Vector2 heading, float damage, float radius, bool drag)
+        {
+            float speed = 1400 * (1 + Active.Passive("spd") * .04f) * (cheerTime > 0 && cheerHero == 1 ? 1.3f : 1);
+            Fire(Position + heading * 26 + Vector2.down * 18, heading, AttackRange * (drag ? 1.5f : 1), speed, damage,
+                radius, pierce: 2, arrow: true, drag: drag, snipe: drag ? 0 : 1 + .15f * Active.Passive("snipe"));
+        }
 
         void Schedule(float time, Action effect) => scheduled.Add(new ScheduledAttack { remaining = time, effect = effect });
 
@@ -25,6 +39,7 @@ namespace OutpostZero
             cheerTime -= dt;
             ghostTime -= dt;
             cutinTime -= dt;
+            smokes.RemoveAll(m => (m.duration -= dt) <= 0);
             if (aerial > 0 && (aerial -= dt) <= 0) Land();
             if (spin > 0)
             {
@@ -127,6 +142,7 @@ namespace OutpostZero
                     for (int i = 0; i < 4; i++)
                         Fire(Position, Rotate(facing, i * 90), 500 * RangeFactor, 1100, Damage * 2, 25 * RangeFactor, pierce: 9999);
                     break;
+                case 4: FireBow(facing, Damage * 4, 50 * RangeFactor, true); break;
                 case 3:
                     Vector2 origin = Position, heading = facing;
                     float range = RangeFactor, damage = Damage;
@@ -172,6 +188,7 @@ namespace OutpostZero
                     Active.cooldown[1] += 5;
                     break;
                 case 3: spin = 3; spinTick = 0; Active.cooldown[1] += 3; break;
+                case 4: smokes.Add(new SmokeCloud { point = Position + facing * 300, radius = 180 * RangeFactor }); break;
             }
         }
 
@@ -182,14 +199,16 @@ namespace OutpostZero
             dashHits.Clear();
             invulnerable = Mathf.Max(invulnerable, hero == 2 ? 3 : .25f);
             if (hero == 1) { ReloadNow(); stealth = 3.2f; }
+            if (hero == 4)
+                for (int i = -2; i <= 2; i++) FireBow(Rotate(-dashDirection, i * 5), Damage * .7f, 6 * RangeFactor, true);
         }
 
         void MoveDash(float dt)
         {
-            game.position += dashDirection * (1500 * Mathf.Min(dt, dashTime));
+            game.position += dashDirection * ((Hero.bow ? 1300 : 1500) * Mathf.Min(dt, dashTime));
             dashTime -= dt;
             Effect(VisualKind.Dash, Position, .19f, new Color(.8f, .87f, 1, .43f), 98, dashDirection);
-            if (game.active == 1) return;
+            if (game.active == 1 || Hero.bow) return;
             foreach (var t in zombies.Where(z => z.hp > 0 &&
                 Vector2.Distance(z.pos, Position) - z.radius < 64 * RangeFactor).ToArray())
             {
@@ -215,6 +234,7 @@ namespace OutpostZero
                 dashTime = 0;
                 return;
             }
+            if (hero == 4) { ArrowRain(); return; }
             int ticks = hero == 1 ? 20 : 6;
             for (int i = 0; i < ticks; i++)
             {
@@ -231,6 +251,26 @@ namespace OutpostZero
                     else Pulse(248 * RangeFactor, hero == 0 ? 1 : 1.5f, hero == 3 ? 100 : 0);
                 });
             }
+        }
+
+        void ArrowRain()
+        {
+            float radius = 300 * RangeFactor;
+            var candidates = zombies.Where(z => z.hp > 0 && Vector2.Distance(z.pos, Position) < AttackRange).ToArray();
+            var cluster = candidates.OrderByDescending(z => candidates.Count(o => (o.pos - z.pos).sqrMagnitude < radius * radius)).FirstOrDefault();
+            Vector2 point = cluster?.pos ?? Position + facing * 400;
+            float interval = .2f / (1 + Active.Passive("spd") * .04f);
+            float damage = Damage * .4f;
+            AtlasEffect("arrow_rain", point, radius * 2.2f, 3, loop: true);
+            for (float time = interval; time <= 3.001f; time += interval)
+                Schedule(time, () =>
+                {
+                    foreach (var target in Targets.Where(t => Vector2.Distance(t.pos, point) < radius + t.radius).ToArray())
+                    {
+                        Hit(target, damage);
+                        target.slowed = Mathf.Max(target.slowed, interval + .03f);
+                    }
+                });
         }
 
         void Switch(int hero)
@@ -256,6 +296,13 @@ namespace OutpostZero
                     break;
                 case 2: Pulse(260 * RangeFactor, 2, 109); break;
                 case 3: Pulse(280 * RangeFactor, 3, 109); break;
+                case 4:
+                    float speed = 1400 * (1 + Active.Passive("spd") * .04f);
+                    AtlasEffect("arrow_burst", Position, 320, .45f);
+                    for (int i = 0; i < 12; i++)
+                        Fire(Position, Rotate(Vector2.right, i * 30), AttackRange, speed, Damage * 1.5f,
+                            6 * RangeFactor, pierce: 2, arrow: true);
+                    break;
             }
             cheerTime = 6;
             cheerHero = outgoing;

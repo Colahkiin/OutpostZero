@@ -113,7 +113,7 @@ namespace OutpostZero
             {
                 if (string.IsNullOrEmpty(selectedBuild)) return false;
                 int tier = selectedBuild[2] - '0';
-                return !HubAt(position) && TierAt(position) <= tier &&
+                return !HubAt(position) && RegionAt(position) <= tier &&
                     game.bag.Count(selectedBuild) > 0 &&
                     game.waypoints.All(p => Vector2.Distance(p, position) >= HubRadius * 2) &&
                     position.magnitude >= HubRadius * 2;
@@ -147,6 +147,8 @@ namespace OutpostZero
 
         void Interact()
         {
+            var companion = NearbyCompanion();
+            if (companion != null) { TalkTo(companion); return; }
             var hub = NearestHub();
             var building = game.buildings.OrderBy(b => (b.position - Position).sqrMagnitude)
                 .FirstOrDefault(b => Vector2.Distance(b.position, Position) < BuildingOf(b).r + 68);

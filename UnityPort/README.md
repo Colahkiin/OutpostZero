@@ -1,6 +1,6 @@
 # OutpostZero Unity port
 
-This Unity 6 project runs the game in C# on Windows and in a WebAssembly player. The HTML game remains in the root of the checkout. The baseline for this port is fork commit `b76e7ca90f74e4642b3ef98bb8ae14ece46159cf`.
+This Unity 6 project runs the game in C# on Windows and in a WebAssembly player. The HTML game remains in the root of the checkout. The gameplay reference for this update is Ashholders commit `46193281182e31daed4e4cfb8933e25d409a0221`.
 
 ## Play locally
 
@@ -20,21 +20,17 @@ To refresh the site, run **Outpost Zero → Build Web** and then run `node Unity
 
 The Unity game autosaves locally and can export or import its own save code through the menu. Windows and Web have separate local saves. Transfer between players by exporting and importing the code.
 
-To bring progress over from the original, export its version 2 JSON and run the following from the repository root.
+Paste an Ashholders version 3 or earlier OutpostZero version 2 JSON export into **메뉴 → 저장 코드 붙여넣기**, then choose **저장 불러오기**. The staged Pages player also has a **저장 파일 불러오기** button below the canvas. Imported state includes the seed, position, starter and party, longbow progression, recruitment quests and note target, supported inventory and equipped tiers, structures, and waypoints.
 
-```powershell
-node UnityPort/Tools/migrate-save.mjs browser-save.json unity-save.json
-```
-
-Paste the output into the Unity import field. The converter writes a new file and preserves the original export. It brings over the seed, position, party, character levels and passives, equipped material tiers, resource stacks, supported buildings, waypoints and resource depletion. Equipment options, unequipped gear, free storage, existing debris and additional portals are omitted. Converted cooldowns have seconds remaining and station production starts with a new partial-minute accumulator.
+Existing Unity version 1 saves migrate to native version 2 automatically. The four available characters stay available and the longbow can be recruited. Unity browser and Windows saves can be moved with the same import controls. Browser equipment options, spare equipment, free storage, debris, full waypoint durability and extra portal state remain outside the current Unity save model.
 
 ## Parity status
 
-The port has four character kits, the original resource and recipe tables, six regional tiers, movement and automated attacks, loot, progression, crafting, base structures and turrets, shared material storage, travel, difficulty settings and local saves. Original artwork is extracted from the HTML into Unity texture assets. Run `node UnityPort/Tools/extract-original.mjs` from any working directory to regenerate that catalog and art with Node.js and FFmpeg.
+The port has five character kits, companion dialogue and recruitment, the current resource and recipe tables, six 9,000-unit regional tiers, movement and automated attacks, loot, progression, crafting, base structures and turrets, shared material storage, travel, difficulty settings and local saves. Original artwork is extracted from the HTML into Unity texture assets. Run `node UnityPort/Tools/extract-original.mjs` from any working directory to regenerate that catalog and art with Node.js and FFmpeg.
 
 Full parity remains open. The Unity UI omits parts of the original equipment, option-roll, free-storage and management interfaces. Some skill timing, enemy migration, collision, debris, portal behavior and visual effects differ. Touch controls require device testing and the initial Unity visual layout needs broader browser and display-size coverage.
 
 
 ## Verification
 
-The Windows player has a batch smoke test. Run `Builds/Windows/OutpostZero.exe -batchmode -nographics -outpost-smoke -logFile smoke.log` and check for the success line. It compares the opening state and one fixed-seed chunk with the original browser game, then checks harvesting, bandage crafting and healing, native save round-trip and sprite sheet dimensions. The Edge smoke script captures the HTML baseline, Unity gameplay and Unity crafting menu in `Builds/Verification`. Pass `--effects` to activate the katana skills and capture the attack and buff effects.
+The Windows player has a batch smoke test. Run `Builds/Windows/OutpostZero.exe -batchmode -nographics -outpost-smoke -logFile smoke.log` and check for the success line. It compares the opening state and one fixed-seed chunk with the original browser game, then checks recruitment, longbow skills, harvesting, crafting, healing, native save round trips, and sprite dimensions. Supply `-outpost-browser-save Builds/Verification/original-save-v3.json` to test importing the browser fixture captured by the Edge script. The Edge smoke script captures the HTML baseline, Unity gameplay and Unity crafting menu in `Builds/Verification`. Pass `--effects` to capture skill effects, `--touch` for touch emulation, and `--v3` to exercise the Pages file picker with the upstream save.

@@ -1,6 +1,6 @@
 # OutpostZero Unity handoff
 
-Use the root `index.html` as the reference for intended gameplay and visuals. The native Unity port lives in `UnityPort/`. This work started at `b76e7ca90f74e4642b3ef98bb8ae14ece46159cf`. Before continuing, inspect the branch and compare against the current upstream HTML for changes since that revision. Preserve the original game as a runnable reference.
+Use the root `index.html` as the reference for intended gameplay and visuals. The native Unity port lives in `UnityPort/`. The first Unity release used `b76e7ca90f74e4642b3ef98bb8ae14ece46159cf`. The Ashholders follow-up uses `46193281182e31daed4e4cfb8933e25d409a0221`. Before continuing, inspect the branch and compare against the current upstream HTML for changes since the follow-up. Preserve the original game as a runnable reference.
 
 The contributor's preview is live at [colahkiin.github.io/OutpostZero](https://colahkiin.github.io/OutpostZero/). GitHub Pages serves `docs/` from the fork's `unity-port` branch. A push to that branch updates the public preview. Get the user's approval before pushing further changes. The upstream site has its own settings.
 
@@ -13,7 +13,9 @@ The contributor's preview is live at [colahkiin.github.io/OutpostZero](https://c
 | `UnityPort/Assets/Runtime/Base.cs` | Crafting, construction, turrets, storage, production, bandages, and portals |
 | `UnityPort/Assets/Runtime/Presentation.cs` | World drawing, atlas crops, character HUD, menus, and input UI |
 | `UnityPort/Assets/Runtime/Visuals.cs` | Short-lived combat effects and screen feedback |
-| `UnityPort/Assets/Runtime/Progress.cs` | Native version 1 save model and inventory |
+| `UnityPort/Assets/Runtime/Companions.cs` | Companion placement, quest progress, portrait dialogue, and unlocks |
+| `UnityPort/Assets/Runtime/Progress.cs` | Native version 2 save model and inventory |
+| `UnityPort/Assets/Runtime/BrowserSaves.cs` | Native v1 migration and direct import of HTML v2 and v3 saves |
 | `UnityPort/Assets/Runtime/Catalog.cs` | Serializable data and asset metadata |
 | `UnityPort/Tools/extract-original.mjs` | Rebuilds the catalog and extracts the original embedded artwork using Node.js and FFmpeg |
 | `UnityPort/Tools/migrate-save.mjs` | Converts original version 2 JSON exports into the supported subset of the Unity save format |
@@ -23,8 +25,8 @@ Keep atlas coordinates in the original pixel space. Disable non-power-of-two res
 
 ## Continue parity work
 
-1. Pick a single player-visible behavior and reproduce it in the original HTML before changing Unity. Prioritize equipment instances, option rolls and free storage. Unity currently saves equipped material tiers and resource stacks. Changes here need a migration path for existing Unity version 1 saves and documented handling for browser exports.
-2. Compare the four character kits against the original functions and timings. Focus on enemy separation and migration, ability hit areas and timing, portal round trips, and building debris and repairs. Record where gameplay is still approximate.
+1. Pick a single player-visible behavior and reproduce it in the original HTML before changing Unity. Prioritize equipment instances, option rolls and free storage. Unity currently saves equipped material tiers and resource stacks. Changes here need a migration path for existing native Unity saves and documented handling for browser imports.
+2. Compare the five character kits against the original functions and timings. Focus on enemy separation and migration, ability hit areas and timing, portal round trips, and building debris and repairs. Record where gameplay is still approximate.
 3. Compare the same action in both renderers. The latest build restored portraits, rotating turret heads, rubble, previews, item art, several attack effects, floating damage numbers, and skill and portal cues. More detailed effect timing and visual fidelity remain open. Test touch and layout on an actual phone in addition to browser emulation.
 4. Keep gameplay and UI changes in `UnityPort/`. Rebuild `docs/` with the staging script for a release and review the diff for changes to the original HTML.
 
@@ -36,7 +38,7 @@ From the repository root, use the following after building Web.
 
 ```sh
 node UnityPort/Tools/stage-pages.mjs
-node UnityPort/Tools/browser-smoke.mjs --pages --effects --touch
+node UnityPort/Tools/browser-smoke.mjs --pages --effects --touch --v3
 ```
 
 The browser smoke script runs the original HTML and a local Unity Pages build in Edge. It captures screenshots in `UnityPort/Builds/Verification/`. Use `OUTPOST_EDGE` if Edge is installed elsewhere. Inspect screenshots as well as the console output. The script tests startup and a few inputs. Use targeted manual play for the mechanic you changed.

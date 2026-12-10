@@ -9,7 +9,7 @@ namespace OutpostZero
         readonly List<Visual> visuals = new();
         float hurtFlash;
 
-        enum VisualKind { Ring, Arc, Thrust, Text, Dash, Claw, Fuse }
+        enum VisualKind { Ring, Arc, Thrust, Text, Dash, Claw, Fuse, Atlas }
         sealed class Visual
         {
             public VisualKind kind;
@@ -17,6 +17,7 @@ namespace OutpostZero
             public float duration, left, radius, spread;
             public Color color;
             public string caption;
+            public bool loop;
         }
 
         void Effect(VisualKind kind, Vector2 point, float duration, Color color, float radius = 0,
@@ -28,6 +29,30 @@ namespace OutpostZero
                 kind = kind, point = point, duration = duration, left = duration, color = color,
                 radius = radius, heading = heading, spread = spread, caption = caption
             });
+        }
+
+        void AtlasEffect(string id, Vector2 point, float width, float duration, bool loop = false)
+        {
+            Effect(VisualKind.Atlas, point, duration, Color.white, width, caption: id);
+            visuals[^1].loop = loop;
+        }
+
+        void DrawEffectFrame(string id, Vector2 position, float width, float frame, float angle = 0, float opacity = 1, float heightScale = 1)
+        {
+            if (!effectArt.TryGetValue(id, out var entry)) return;
+            int[] data = entry.rect;
+            int frameIndex = Mathf.Clamp((int)frame, 0, data[4] - 1);
+            var point = ScreenAt(position);
+            float screenWidth = width * Zoom;
+            float screenHeight = screenWidth * data[3] / data[2] * heightScale;
+            var matrix = GUI.matrix;
+            var previous = GUI.color;
+            if (angle != 0) GUIUtility.RotateAroundPivot(angle, point);
+            GUI.color = new Color(1, 1, 1, opacity);
+            Sprite("effects", new Rect(point.x - screenWidth / 2, point.y - screenHeight / 2, screenWidth, screenHeight),
+                new[] { data[0] + frameIndex * data[2], data[1], data[2], data[3] });
+            GUI.color = previous;
+            GUI.matrix = matrix;
         }
 
         void UpdateVisuals(float dt)
@@ -83,6 +108,11 @@ namespace OutpostZero
                 float direction = Vector2.SignedAngle(Vector2.right, visual.heading);
                 switch (visual.kind)
                 {
+                    case VisualKind.Atlas:
+                        int frames = effectArt[visual.caption].rect[4];
+                        float frame = visual.loop ? ((visual.duration - visual.left) * 12) % frames : (1 - life) * frames;
+                        DrawEffectFrame(visual.caption, visual.point, visual.radius, frame, opacity: Mathf.Min(1, visual.left * 2.5f));
+                        break;
                     case VisualKind.Ring:
                         Curve(visual.point, visual.radius * (1.1f - life * .3f), 0, 360, 12, color);
                         break;
